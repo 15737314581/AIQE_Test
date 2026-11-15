@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# 依赖与构建产物
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 本地配置与日志
+.env
+*.log
+
+# 编辑器
+.idea/
+.vscode/

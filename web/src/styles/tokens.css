@@ -1,0 +1,68 @@
+:root {
+  /* 深空底色 */
+  --bg: #04070c;
+  --bg-deep: #02050a;
+  --surface: #08111b;
+  --surface-2: #0b1622;
+  --surface-3: #101f2e;
+
+  /* 描边：全部带一点冷蓝，避免纯白灰 */
+  --line: rgba(122, 196, 255, 0.1);
+  --line-strong: rgba(122, 200, 255, 0.24);
+
+  /* 文本 */
+  --text: #e9f5ff;
+  --text-2: #9ab3c9;
+  --text-3: #5f7b93;
+
+  /* 主强调：电弧青 */
+  --accent: #4ce7ff;
+  --accent-2: #b6f7ff;
+  --accent-soft: rgba(76, 231, 255, 0.09);
+  --accent-line: rgba(76, 231, 255, 0.38);
+  --accent-glow: rgba(76, 231, 255, 0.55);
+
+  /* 副强调：只用在「在线 / 通过」等状态 */
+  --lime: #c8ff4d;
+  --lime-soft: rgba(200, 255, 77, 0.12);
+  --lime-line: rgba(200, 255, 77, 0.42);
+
+  /* 语义色 */
+  --danger: #ff5f7a;
+  --danger-soft: rgba(255, 95, 122, 0.12);
+  --warn: #ffbf5c;
+
+  /* 尺寸 */
+  --radius-lg: 6px;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --h-top: 64px;
+  --h-tabs: 46px;
+  --w-side: 252px;
+  --w-side-min: 66px;
+
+  /* 字体：中文走系统黑体，标签与数字走等宽，形成仪表盘质感 */
+  --font: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", ui-monospace, Menlo,
+    monospace;
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 主题：深色（极光紫），由「系统管理 / 基础设置」切换 */
+html.dark[data-theme="violet"] {
+  --accent: #a78bfa;
+  --accent-2: #d8ccff;
+  --accent-soft: rgba(167, 139, 250, 0.1);
+  --accent-line: rgba(167, 139, 250, 0.42);
+  --accent-glow: rgba(167, 139, 250, 0.55);
+
+  --el-color-primary: #a78bfa;
+  --el-color-primary-light-3: #c4b5fd;
+  --el-color-primary-light-5: #ddd3ff;
+  --el-color-primary-light-7: #eee9ff;
+  --el-color-primary-light-8: rgba(167, 139, 250, 0.18);
+  --el-color-primary-light-9: rgba(167, 139, 250, 0.1);
+  --el-color-primary-dark-2: #7c5cf0;
+}

@@ -1,0 +1,194 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/modules/auth/store'
+import { useAppStore } from '@/stores/app'
+import { useTabsStore } from '@/stores/tabs'
+import { useSettingsStore } from '@/stores/settings'
+import BrandMark from '@/components/BrandMark.vue'
+
+const route = useRoute()
+const router = useRouter()
+const { state: authState, logout } = useAuthStore()
+const app = useAppStore()
+const tabs = useTabsStore()
+const settings = useSettingsStore()
+
+/** 顶栏只展示主标题，如平台名称「AIQE 测试管理平台」→ AIQE */
+const brandHead = computed(() => {
+  const full = settings.state.platformName || 'AIQE 测试管理平台'
+  const index = full.indexOf(' ')
+  return index > 0 ? full.slice(0, index) : full
+})
+
+/** 面包屑：首页 / 路由 meta.breadcrumb */
+const crumbs = computed(() => route.meta.breadcrumb ?? (route.meta.title ? [route.meta.title] : []))
+
+const menuOpen = ref(false)
+const noticeOpen = ref(false)
+const noticeRead = ref(false)
+const isFullscreen = ref(false)
+
+const notices = [
+  { title: '每日数据快照已完成', desc: '本次共归档 128 条用例记录', time: '今天 06:00' },
+  { title: '自动化任务执行完成', desc: 'auto-2048 通过率 96.4%', time: '18 分钟前' },
+  { title: '缺陷 BUG-1024 待确认', desc: '订单状态不同步，请及时处理', time: '1 小时前' }
+]
+
+const hasUnread = computed(() => settings.state.notifyNew && !noticeRead.value)
+
+const isLight = computed(() => settings.state.theme === 'light')
+
+/** 深色 / 浅色切换，写回基础配置 */
+function toggleTheme() {
+  settings.save({ theme: isLight.value ? 'deep' : 'light' })
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch {
+    ElMessage.warning('当前浏览器不支持全屏')
+  }
+}
+
+function syncFullscreen() {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
+function toggleNotices() {
+  noticeOpen.value = !noticeOpen.value
+  menuOpen.value = false
+}
+
+function readAll() {
+  noticeRead.value = true
+}
+
+function onDocClick(event) {
+  if (!event.target.closest('.user-menu')) menuOpen.value = false
+  if (!event.target.closest('.notice-menu')) noticeOpen.value = false
+}
+
+function goProfile() {
+  menuOpen.value = false
+  router.push('/profile')
+}
+
+async function handleLogout() {
+  menuOpen.value = false
+  await logout()
+  tabs.resetTabs()
+  router.replace({ name: 'Login' })
+  ElMessage.success('已安全退出')
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+})
+</script>
+
+<template>
+  <header class="topbar">
+    <div class="topbar__left">
+      <button
+        class="icon-btn"
+        type="button"
+        :title="app.state.collapsed ? '展开菜单' : '收起菜单'"
+        @click="app.toggleSidebar()"
+      >
+        <el-icon :size="18">
+          <Expand v-if="app.state.collapsed" />
+          <Fold v-else />
+        </el-icon>
+      </button>
+
+      <div class="brand">
+        <BrandMark />
+        <div class="brand__name" :title="settings.state.platformName">{{ brandHead }}</div>
+      </div>
+
+      <nav class="topbar__crumb" aria-label="面包屑">
+        <button type="button" class="crumb-link" @click="router.push('/home')">首页</button>
+        <template v-for="item in crumbs" :key="item">
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current">{{ item }}</span>
+        </template>
+      </nav>
+    </div>
+
+    <div class="topbar__right">
+      <el-tooltip :content="isLight ? '切换到深色' : '切换到浅色'" placement="bottom">
+        <button class="tool-btn" type="button" @click="toggleTheme">
+          <el-icon :size="18">
+            <Sunny v-if="isLight" />
+            <Moon v-else />
+          </el-icon>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
+        <button class="tool-btn" type="button" @click="toggleFullscreen">
+          <el-icon :size="18"><FullScreen /></el-icon>
+        </button>
+      </el-tooltip>
+
+      <div class="notice-menu">
+        <el-tooltip content="消息" placement="bottom">
+          <button class="tool-btn" type="button" @click.stop="toggleNotices">
+            <el-icon :size="18"><Bell /></el-icon>
+            <span v-if="hasUnread" class="tool-dot"></span>
+          </button>
+        </el-tooltip>
+
+        <div v-if="noticeOpen" class="dropdown notice-dropdown">
+          <div class="notice-head">
+            <strong>消息通知</strong>
+            <button type="button" class="link" @click="readAll">全部已读</button>
+          </div>
+          <ul class="notice-list">
+            <li v-for="item in notices" :key="item.title">
+              <p>{{ item.title }}</p>
+              <span>{{ item.desc }}</span>
+              <time>{{ item.time }}</time>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="user-menu">
+        <button
+          class="user-chip"
+          :class="{ 'is-open': menuOpen }"
+          type="button"
+          @click.stop="menuOpen = !menuOpen; noticeOpen = false"
+        >
+          <span class="avatar avatar--user">{{ (authState.user?.nickname || 'U').slice(0, 1) }}</span>
+          <span class="user-chip__name">{{ authState.user?.nickname || '未登录' }}</span>
+          <el-icon class="user-chip__chev" :size="14"><ArrowDown /></el-icon>
+        </button>
+
+        <div v-if="menuOpen" class="dropdown">
+          <button class="dropdown__item" type="button" @click="goProfile">
+            <el-icon><User /></el-icon>个人中心
+          </button>
+          <div class="dropdown__divider"></div>
+          <button class="dropdown__item dropdown__item--danger" type="button" @click="handleLogout">
+            <el-icon><SwitchButton /></el-icon>退出登录
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+</template>

@@ -1,0 +1,83 @@
+"""测试夹具：使用独立测试库 aiqe_project_test，避免污染业务库。"""
+
+import os
+
+# engine 在导入应用时创建，因此必须先切换库名（与 .env 中 TEST_DB_NAME 保持一致）
+os.environ["DB_NAME"] = "aiqe_project_test"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, delete, text  # noqa: E402
+
+from app.core.config import settings  # noqa: E402
+from app.core.database import Base, SessionLocal, engine, init_database  # noqa: E402
+from app.main import app  # noqa: E402
+from app.modules.user.models import User  # noqa: E402
+from app.modules.user.seed import seed_users  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def database():
+    """建库建表并写入种子数据；测试结束后删表删库。"""
+    assert settings.db_name == "aiqe_project_test", "测试必须使用独立测试库"
+    init_database()
+    with SessionLocal() as db:
+        seed_users(db)
+    yield
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+
+    server_engine = create_engine(settings.server_url)
+    with server_engine.connect() as conn:
+        conn.execute(text(f"DROP DATABASE IF EXISTS `{settings.db_name}`"))
+        conn.commit()
+    server_engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def reset_users(database):
+    """每个用例前重置用户表，保证用例互不影响。"""
+    with SessionLocal() as db:
+        db.execute(delete(User))
+        db.commit()
+        seed_users(db)
+    yield
+
+
+@pytest.fixture()
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture()
+def login_user(client):
+    """返回登录调用函数，默认 admin/123456。"""
+
+    def _login(username: str = "admin", password: str = "123456"):
+        return client.post("/api/v1/auth/login", json={"username": username, "password": password})
+
+    return _login
+
+
+@pytest.fixture()
+def auth_headers(login_user):
+    """管理员登录后的鉴权头。"""
+    token = login_user().json()["data"]["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def find_user(client, auth_headers):
+    """按账号精确查找用户（返回列表项 dict）。"""
+
+    def _find(username: str) -> dict:
+        response = client.get(
+            "/api/v1/users",
+            params={"keyword": username, "size": 100},
+            headers=auth_headers,
+        )
+        items = response.json()["data"]["items"]
+        return next(item for item in items if item["username"] == username)
+
+    return _find

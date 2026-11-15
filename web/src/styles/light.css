@@ -1,0 +1,188 @@
+/* ============================================================
+   浅色模式：由顶栏「主题切换」或系统设置触发
+   只覆盖基底与 Element Plus 硬编码背景，结构样式沿用深色方案
+   ============================================================ */
+
+html[data-mode="light"] {
+  --bg: #f2f6fb;
+  --bg-deep: #e9f0f8;
+  --surface: #ffffff;
+  --surface-2: #f7fafd;
+  --surface-3: #eef4fa;
+
+  --line: rgba(23, 58, 92, 0.12);
+  --line-strong: rgba(23, 58, 92, 0.24);
+
+  --text: #13263d;
+  --text-2: #46617c;
+  --text-3: #7189a1;
+
+  --accent: #0d8fbd;
+  --accent-2: #0a6f95;
+  --accent-soft: rgba(13, 143, 189, 0.08);
+  --accent-line: rgba(13, 143, 189, 0.42);
+  --accent-glow: rgba(13, 143, 189, 0.35);
+
+  --lime: #1f9d63;
+  --lime-soft: rgba(31, 157, 99, 0.12);
+  --lime-line: rgba(31, 157, 99, 0.4);
+
+  --danger: #d94260;
+  --danger-soft: rgba(217, 66, 96, 0.1);
+  --warn: #c98a1f;
+
+  --el-color-primary: #0d8fbd;
+  --el-color-primary-light-3: #4aa9cc;
+  --el-color-primary-light-5: #7ec2da;
+  --el-color-primary-light-7: #b3dcec;
+  --el-color-primary-light-8: rgba(13, 143, 189, 0.18);
+  --el-color-primary-light-9: rgba(13, 143, 189, 0.09);
+  --el-color-primary-dark-2: #0a7297;
+  --el-color-success: #1f9d63;
+  --el-color-danger: #d94260;
+  --el-color-warning: #c98a1f;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f2f6fb;
+  --el-bg-color-overlay: #ffffff;
+  --el-text-color-primary: #13263d;
+  --el-text-color-regular: #46617c;
+  --el-text-color-secondary: #7189a1;
+  --el-text-color-placeholder: #8fa4b9;
+  --el-border-color: rgba(23, 58, 92, 0.18);
+  --el-border-color-light: rgba(23, 58, 92, 0.14);
+  --el-border-color-lighter: rgba(23, 58, 92, 0.1);
+  --el-border-color-extra-light: rgba(23, 58, 92, 0.06);
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f2f7fc;
+  --el-fill-color: #eaf2f9;
+  --el-mask-color: rgba(15, 35, 55, 0.35);
+}
+
+html[data-mode="light"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 680px at 82% -16%, rgba(13, 143, 189, 0.1), transparent 62%),
+    radial-gradient(900px 620px at -8% 112%, rgba(90, 130, 255, 0.1), transparent 66%),
+    linear-gradient(rgba(23, 58, 92, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 58, 92, 0.05) 1px, transparent 1px);
+}
+
+html[data-mode="light"] body::before {
+  opacity: 0.18;
+}
+
+html[data-mode="light"] .topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(247, 250, 253, 0.82));
+}
+
+html[data-mode="light"] .sidebar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 252, 0.98)),
+    radial-gradient(420px 300px at 0% 0%, rgba(13, 143, 189, 0.06), transparent 70%);
+}
+
+html[data-mode="light"] .tabsbar {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+html[data-mode="light"] .tab.is-active {
+  background: linear-gradient(180deg, rgba(13, 143, 189, 0.12), rgba(255, 255, 255, 0.75));
+}
+
+html[data-mode="light"] .panel,
+html[data-mode="light"] .metric,
+html[data-mode="light"] .profile-card {
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 44px -42px rgba(20, 60, 100, 0.65);
+}
+
+html[data-mode="light"] .welcome {
+  background: linear-gradient(90deg, rgba(13, 143, 189, 0.1), rgba(255, 255, 255, 0.65));
+}
+
+html[data-mode="light"] .quick-card {
+  background: #f7fafd;
+}
+
+html[data-mode="light"] .dropdown {
+  background: linear-gradient(180deg, #ffffff, #f8fbfe);
+}
+
+html[data-mode="light"] .dropdown__meta,
+html[data-mode="light"] .notice-list li {
+  border-color: var(--line);
+}
+
+html[data-mode="light"] .status-tag--on {
+  color: #0f7a4a;
+}
+
+html[data-mode="light"] .status-tag--off {
+  color: #b32b45;
+}
+
+html[data-mode="light"] .el-input__wrapper,
+html[data-mode="light"] .el-textarea__inner,
+html[data-mode="light"] .el-checkbox__inner {
+  background-color: #ffffff;
+}
+
+html[data-mode="light"] .el-input__wrapper.is-focus {
+  background-color: #f6fcff;
+}
+
+html[data-mode="light"] .el-popper.is-light,
+html[data-mode="light"] .el-select__popper.el-popper {
+  background: #ffffff !important;
+  border-color: var(--line-strong) !important;
+  box-shadow: 0 24px 50px -28px rgba(20, 60, 100, 0.45) !important;
+}
+
+html[data-mode="light"] .el-popper.is-light .el-popper__arrow::before {
+  background: #ffffff !important;
+}
+
+html[data-mode="light"] .el-table th.el-table__cell {
+  background: #f2f7fc;
+}
+
+html[data-mode="light"] .el-overlay {
+  background: rgba(15, 35, 55, 0.35);
+}
+
+html[data-mode="light"] .el-dialog,
+html[data-mode="light"] .el-message-box {
+  background: #ffffff;
+  box-shadow: 0 40px 90px -36px rgba(20, 60, 100, 0.4);
+}
+
+html[data-mode="light"] .el-message {
+  background: #ffffff;
+}
+
+html[data-mode="light"] .el-pagination button,
+html[data-mode="light"] .el-pager li {
+  background: #ffffff;
+}
+
+html[data-mode="light"] .el-button {
+  --el-button-bg-color: rgba(13, 143, 189, 0.03);
+}
+
+html[data-mode="light"] .auth__bg {
+  background:
+    radial-gradient(820px 540px at 10% 4%, rgba(13, 143, 189, 0.12), transparent 62%),
+    radial-gradient(760px 560px at 98% 96%, rgba(90, 130, 255, 0.12), transparent 66%),
+    linear-gradient(rgba(23, 58, 92, 0.05) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(90deg, rgba(23, 58, 92, 0.05) 1px, transparent 1px) 0 0 / 72px 72px;
+}
+
+html[data-mode="light"] .auth__panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 253, 0.97));
+  box-shadow:
+    0 50px 90px -44px rgba(20, 60, 100, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
