@@ -71,6 +71,8 @@ def test_auth_me(client, auth_headers):
     assert response.status_code == 200
     assert response.json()["data"]["username"] == "admin"
 
+    # 登录会下发 HttpOnly Cookie，模拟匿名访问前先清空客户端 Cookie
+    client.cookies.clear()
     anonymous = client.get("/api/v1/auth/me")
     assert anonymous.status_code == 401
 

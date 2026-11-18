@@ -1,9 +1,14 @@
 """测试夹具：使用独立测试库 aiqe_project_test，避免污染业务库。"""
 
 import os
+import tempfile
 
 # engine 在导入应用时创建，因此必须先切换库名（与 .env 中 TEST_DB_NAME 保持一致）
 os.environ["DB_NAME"] = "aiqe_project_test"
+# 工作空间落到临时目录，避免测试在仓库里创建项目目录
+os.environ["WORKSPACE_ROOT"] = os.path.join(
+    tempfile.mkdtemp(prefix="aiqe-workspace-"), "workspace"
+)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -12,6 +17,8 @@ from sqlalchemy import create_engine, delete, text  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.database import Base, SessionLocal, engine, init_database  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.project.models import Project  # noqa: E402
+from app.modules.project.seed import seed_projects  # noqa: E402
 from app.modules.user.models import User  # noqa: E402
 from app.modules.user.seed import seed_users  # noqa: E402
 
@@ -23,6 +30,7 @@ def database():
     init_database()
     with SessionLocal() as db:
         seed_users(db)
+        seed_projects(db)
     yield
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
@@ -35,12 +43,14 @@ def database():
 
 
 @pytest.fixture(autouse=True)
-def reset_users(database):
-    """每个用例前重置用户表，保证用例互不影响。"""
+def reset_data(database):
+    """每个用例前重置用户表与项目表，保证用例互不影响。"""
     with SessionLocal() as db:
+        db.execute(delete(Project))
         db.execute(delete(User))
         db.commit()
         seed_users(db)
+        seed_projects(db)
     yield
 
 

@@ -16,6 +16,12 @@ FIELD_LABELS = {
     "page": "页码",
     "size": "每页条数",
     "user_id": "用户 ID",
+    "name": "项目名称",
+    "description": "项目描述",
+    "workspace_path": "工作空间目录",
+    "is_active": "启用状态",
+    "project_id": "项目 ID",
+    "path": "路径",
 }
 
 

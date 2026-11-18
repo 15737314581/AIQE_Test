@@ -9,11 +9,15 @@ from app.core.config import settings
 from app.core.database import SessionLocal, init_database
 from app.core.exceptions import register_exception_handlers
 from app.modules.auth.router import router as auth_router
+from app.modules.dynfunc.router import router as dynfunc_router
+from app.modules.env.router import router as env_router
+from app.modules.project.router import router as project_router
+from app.modules.project.seed import seed_projects
 from app.modules.user.router import router as user_router
 from app.modules.user.seed import seed_users
 
 # 模块路由注册表：新增业务模块时只在此追加一行
-MODULE_ROUTERS = [auth_router, user_router]
+MODULE_ROUTERS = [auth_router, user_router, project_router, env_router, dynfunc_router]
 
 
 @asynccontextmanager
@@ -22,12 +26,13 @@ async def lifespan(app: FastAPI):
     init_database()
     with SessionLocal() as db:
         seed_users(db)
+        seed_projects(db)
     yield
 
 
 app = FastAPI(
     title=settings.app_name,
-    description="AIQE 测试管理平台后端服务：登录认证与用户管理",
+    description="AIQE 测试管理平台后端服务：登录认证、用户管理与项目管理",
     version="1.0.0",
     lifespan=lifespan,
 )

@@ -1,6 +1,6 @@
 """公共依赖：从 Bearer token 解析当前登录用户。"""
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -11,16 +11,23 @@ from app.modules.user.models import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# 浏览器内嵌请求（<img> / <iframe>）无法带 Authorization 头，改用登录时下发的 Cookie
+TOKEN_COOKIE_NAME = "aiqe_token"
+
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    """校验令牌并返回用户；未登录 401、已删除 401、已禁用 403。"""
-    if credentials is None or not credentials.credentials:
+    """校验令牌并返回用户；优先 Header，其次 Cookie；未登录 401。"""
+    token = credentials.credentials if credentials else ""
+    if not token:
+        token = request.cookies.get(TOKEN_COOKIE_NAME, "")
+    if not token:
         raise AppError(401, "未登录或登录已失效，请重新登录")
 
-    payload = decode_token(credentials.credentials)
+    payload = decode_token(token)
     try:
         user_id = int(payload.get("sub", 0))
     except (TypeError, ValueError):
