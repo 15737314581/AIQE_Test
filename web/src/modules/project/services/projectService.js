@@ -1,0 +1,69 @@
+/**
+ * 项目中心接口封装：对应后端 /api/v1/projects
+ */
+import { http } from '@/core/http'
+
+/** 后端字段 snake_case → 前端 camelCase */
+function toProject(project) {
+  return {
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    workspacePath: project.workspace_path,
+    isActive: project.is_active,
+    isDefault: project.is_default,
+    createdAt: project.created_at,
+    updatedAt: project.updated_at
+  }
+}
+
+/** 前端字段 camelCase → 后端字段 snake_case */
+function toPayload({ name, workspacePath = '', description = '' }) {
+  return {
+    name,
+    workspace_path: workspacePath,
+    description
+  }
+}
+
+/** 项目列表（后端只返回启用状态的项目） */
+export async function queryProjects() {
+  const data = await http.get('/projects')
+  return data.map(toProject)
+}
+
+export async function getProject(id) {
+  return toProject(await http.get(`/projects/${id}`))
+}
+
+export async function createProject(payload) {
+  return toProject(await http.post('/projects', toPayload(payload)))
+}
+
+export async function updateProject(id, payload) {
+  return toProject(await http.put(`/projects/${id}`, toPayload(payload)))
+}
+
+export async function deleteProject(id) {
+  await http.delete(`/projects/${id}`)
+}
+
+/** 后端目录节点 snake_case → camelCase */
+function toDirNode(node) {
+  return {
+    name: node.name,
+    path: node.path,
+    children: (node.children || []).map(toDirNode)
+  }
+}
+
+/** 扫描项目工作空间的一、二级目录 */
+export async function scanWorkspace(projectId) {
+  const data = await http.get(`/projects/${projectId}/workspace`)
+  return {
+    projectId: data.project_id,
+    workspacePath: data.workspace_path,
+    workspaceRoot: data.workspace_root,
+    directories: data.directories.map(toDirNode)
+  }
+}

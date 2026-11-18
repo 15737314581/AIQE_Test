@@ -41,6 +41,7 @@ def ensure_database() -> None:
 def init_database() -> None:
     """建库 + 建表。模型需先导入，metadata 才包含建表信息。"""
     ensure_database()
+    import app.modules.project.models  # noqa: F401  确保模型注册到 metadata
     import app.modules.user.models  # noqa: F401  确保模型注册到 metadata
 
     Base.metadata.create_all(bind=engine)

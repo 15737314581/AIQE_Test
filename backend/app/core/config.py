@@ -1,5 +1,7 @@
 """应用配置：统一从 backend/.env 读取，环境变量优先级高于 .env（测试用）。"""
 
+import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend 目录（app/core/config.py 向上三级）
 BASE_DIR = Path(__file__).resolve().parents[2]
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -37,6 +40,40 @@ class Settings(BaseSettings):
     # 跨域与测试库
     cors_origins: str = "http://localhost:5175,http://127.0.0.1:5175"
     test_db_name: str = "aiqe_project_test"
+
+    # 工作空间：为空时使用 ~/.huace_data/workspace
+    workspace_root: str = ""
+    # 预置目录结构配置文件，相对 backend 目录
+    workspace_template_file: str = "config/workspace_template.json"
+
+    @property
+    def workspace_root_path(self) -> Path:
+        """默认工作空间根目录，用于生成缺省项目目录。"""
+        if self.workspace_root.strip():
+            return Path(self.workspace_root).expanduser().resolve()
+        return Path.home() / ".huace_data" / "workspace"
+
+    @property
+    def workspace_template_path(self) -> Path:
+        return BASE_DIR / self.workspace_template_file
+
+    @property
+    def workspace_default_dirs(self) -> tuple[str, ...]:
+        """读取预置目录模板，目录增删只需修改 JSON 配置文件。"""
+        try:
+            data = json.loads(self.workspace_template_path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            logger.warning("工作空间目录模板读取失败：%s", exc)
+            return ()
+        except json.JSONDecodeError as exc:
+            logger.warning("工作空间目录模板格式错误：%s", exc)
+            return ()
+
+        directories = data.get("directories", [])
+        if not isinstance(directories, list):
+            logger.warning("工作空间目录模板 directories 需为数组")
+            return ()
+        return tuple(str(item).strip() for item in directories if str(item).strip())
 
     @property
     def database_url(self) -> str:
