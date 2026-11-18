@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/modules/auth/store'
+import { useProjectStore } from '@/modules/project/store'
 import { useAppStore } from '@/stores/app'
 import { useTabsStore } from '@/stores/tabs'
 import { useSettingsStore } from '@/stores/settings'
@@ -14,6 +15,30 @@ const { state: authState, logout } = useAuthStore()
 const app = useAppStore()
 const tabs = useTabsStore()
 const settings = useSettingsStore()
+const projectStore = useProjectStore()
+
+/** 顶栏项目切换下拉：数据与项目中心共用 store */
+const projects = computed(() => projectStore.state.projects)
+const currentProjectId = computed(() => projectStore.state.current?.id ?? null)
+const currentProjectName = computed(() => projectStore.state.current?.name || '未选择项目')
+
+async function handleSwitchProject(id) {
+  const target = projects.value.find((item) => item.id === id)
+  if (!target || target.id === currentProjectId.value) return
+
+  try {
+    await ElMessageBox.confirm(`确定要切换到项目 ${target.name} 吗？`, '切换项目', {
+      type: 'warning',
+      confirmButtonText: '切换',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+
+  projectStore.setCurrent(target)
+  ElMessage.success(`已切换到项目「${target.name}」`)
+}
 
 /** 顶栏只展示主标题，如平台名称「AIQE 测试管理平台」→ AIQE */
 const brandHead = computed(() => {
@@ -166,6 +191,29 @@ onBeforeUnmount(() => {
           </ul>
         </div>
       </div>
+
+      <el-dropdown trigger="click" @command="handleSwitchProject">
+        <button class="project-switch" type="button" title="切换当前项目">
+          <span class="project-switch__dot"></span>
+          <span class="project-switch__name">{{ currentProjectName }}</span>
+          <el-icon class="project-switch__caret" :size="14"><ArrowDown /></el-icon>
+        </button>
+
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item
+              v-for="project in projects"
+              :key="project.id"
+              :command="project.id"
+              :disabled="project.id === currentProjectId"
+            >
+              <span class="project-switch__option">{{ project.name }}</span>
+              <span v-if="project.isDefault" class="project-switch__flag">默认</span>
+            </el-dropdown-item>
+            <el-dropdown-item v-if="!projects.length" disabled>暂无可用项目</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
 
       <div class="user-menu">
         <button

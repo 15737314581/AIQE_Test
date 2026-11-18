@@ -31,6 +31,7 @@ cd web && npm install && npm run dev
 ```
 
 - 后端接口文档：http://127.0.0.1:8000/docs
+- 后端日志：`backend/log/<YYYY-MM-DD_HH-MM-SS>.txt`，由 `run.py` 每次启动自动新建
 - 测试账号：`admin / 123456`（管理员）、`test / 123456`（测试工程师）
 - 注册接口不存在，账号由管理员在「系统管理 / 用户管理」中创建
 

@@ -1,5 +1,5 @@
 <template>
-  <header class="page-head">
+  <header class="page-head" :class="{ 'page-head--subtitle-inline': inlineSubtitle }">
     <div>
       <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
       <h1>{{ title }}</h1>
@@ -15,6 +15,8 @@
 defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
-  eyebrow: { type: String, default: '' }
+  eyebrow: { type: String, default: '' },
+  /** 副标题与标题同行展示（居右） */
+  inlineSubtitle: { type: Boolean, default: false }
 })
 </script>

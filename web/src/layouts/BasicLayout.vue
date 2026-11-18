@@ -1,12 +1,23 @@
 <script setup>
+import { onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import TopBar from './components/TopBar.vue'
 import SideNav from './components/SideNav.vue'
 import TabsBar from './components/TabsBar.vue'
 import { useAppStore } from '@/stores/app'
 import { useTabsStore } from '@/stores/tabs'
+import { useProjectStore } from '@/modules/project/store'
 
 const app = useAppStore()
 const { cachedNames } = useTabsStore()
+const projectStore = useProjectStore()
+
+// 主布局负责初始化全局「当前项目」，业务页面只消费状态
+onMounted(() => {
+  projectStore.init().catch((err) => {
+    ElMessage.error(err.message || '项目列表加载失败')
+  })
+})
 </script>
 
 <template>
