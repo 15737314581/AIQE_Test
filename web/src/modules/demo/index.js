@@ -2,7 +2,7 @@ export default {
   name: 'demo',
   title: '示例中心',
   order: 5,
-  // 示例中心不占用左侧菜单，入口放在仪表盘「常用功能」中
+  // 示例中心不占用左侧菜单，路由仍可直接访问
   routes: [
     {
       path: '/demo/menu',

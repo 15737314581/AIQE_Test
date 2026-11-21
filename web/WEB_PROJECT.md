@@ -28,7 +28,7 @@ npm run build    # 生产构建，产物在 dist/
 web/
 ├─ src/
 │  ├─ core/          # 与业务无关的基础能力：http、storage、dict、模块注册中心
-│  ├─ modules/       # 业务模块（auth / system / home / profile / settings / project / testenv / demo）
+│  ├─ modules/       # 业务模块（auth / system / dashboard / profile / settings / project / testenv / demo）
 │  │  └─ <module>/
 │  │     ├─ index.js     # 模块注册：标题、排序、路由、菜单、快捷入口
 │  │     ├─ services/    # 接口层：封装后端请求与字段映射
@@ -155,6 +155,19 @@ service 映射为 `{ name, type, extension, path, relPath, parentPath, size, mod
 文件树节点显示扩展名标签，预置一级目录名称高亮；支持从系统拖拽文件到树节点上传。
 所有写操作成功后必须刷新文件树并恢复选中节点。
 
+`convert: apitest|uitest` 用例视图（`ApiTestView` / `UiTestView`）支持
+「同步到自动化用例」：详情右上角主按钮与左侧列表行的同步图标均可触发，
+请求体由 `parser.js` 的 `buildCaseSyncPayload` 从「用例信息 / 测试步骤 / 预期结果」
+小节提取，经 `services/projectService.js` 的 `syncManualCase` 调用
+`POST /projects/{id}/test-cases/sync`。成功后按后端 `updated` 提示
+「已更新同步：{target_dir}/」或「已同步到 {target_dir}/」；同步不修改手工用例文件。
+
+`apitest` 用例额外从「请求信息 / 请求头 / URL参数 / 请求体参数」小节解析出
+`request{url,method,headers,urlParams,bodyParams}`，参数行为 `{name,value,desc}`；
+`request.url` 中的 `{{ URL }}` 统一转换为 `{{api_project_url}}`。
+自动化用例文件结构：`api` 类型为 `case_content{request,expected}`，
+`uitest` 类型仍为 `case_content{steps,expected}`。
+
 AI-环境配置模块（`modules/testenv`，路由 `/testenv/config`）：
 
 - 环境按项目隔离，切换「当前项目」后自动重新拉取；接口封装在 `services/envService.js`
@@ -184,6 +197,131 @@ AI-动态函数模块（`modules/dynfunc`，路由 `/dynfunc/manage`，菜单名
 - 保存时一次性提交函数代码、类型、名称、说明、启用状态、参数、输出与代码体；
   前端先校验参数代码格式与重复、输出标识重复、代码体非空，语法与安全校验由后端完成
 - 「AI生成」按需求描述、函数名称、函数代码、函数类型生成带 TODO 的代码草稿并直接打开编辑弹窗
+
+AI-自动化流程编排模块（`modules/flow`，路由 `/workspace/automation-flow-linear`）：
+
+- 每个编排对应工作空间 `AI-自动化测试编排/{编排ID}.yaml`，切换「当前项目」后自动重新拉取；
+  接口封装在 `services/flowService.js`（列表、详情、新增、编辑、复制、删除）
+- 页面为列表表格，列为「编排名称 / 说明 / 节点数 / 更新时间 / 操作」，顶部提供「刷新 / 新增编排」；
+  新增弹窗只填写编排名称（必填）与说明（选填），提交后直接进入同一路由下的编辑视图
+- 操作列为「查看 / 编辑 / 复制 / 删除」：查看弹窗以表格式摘要展示编排名称、优先级、说明、标签、节点数、更新时间与 ID，
+  底部提示节点编辑开发中，不在弹窗内嵌 YAML；复制会生成新 ID 且名称追加「-副本」；删除需二次确认并移除对应 YAML 文件
+- 编辑视图不新增路由，由列表页切换，整体参照参考系统：
+  顶部为「基础信息」卡片，包含「编排名称（必填，1-200 位，带字数统计）/ 用例等级（高 / 中 / 低，
+  对应 high / medium / low）/ ID（只读，可复制）/ 说明（0-5000 位，带字数统计）」；
+  右上角「保存」按页面当前顺序整体写回 YAML（含名称、说明、用例等级与完整节点列表），
+  「返回列表」刷新后可见最新名称
+- 基础信息下方为「节点 (n)」区，右上角「添加节点」，节点区左右分栏：
+  左侧为按顺序排列的节点卡片，右侧为选中节点的内联配置面板，窄屏自动上下堆叠
+- 节点卡片显示序号、类型标签、名称与次要信息（函数代码 / 用例类型与路径）；
+  按类型区分样式：动态函数使用青色主强调，测试用例使用青柠色（`--lime*`），标签为「函数 / 用例」；
+  卡片右上角为图标操作「上移 / 下移 / 删除（二次确认）」，非当前节点悬停时显示，
+  排序与删除仅调整本地数组，保存时按当前顺序整体写回
+- 右侧面板即节点编辑器（参考系统内联式，不再使用弹窗）：头部为类型标签、节点名称、
+  `ID: source_id` 与复制按钮；下方为提示条「配置修改后即时生效，点击保存才写入 YAML」；
+  Tab 为「配置 + 源码」：
+  - 配置：输入参数 / 输出参数分区，可增删行、编辑名称与值；
+    测试用例额外提供「识别变量」，从用例 YAML 步骤中提取 `{{变量}}` 并补齐输入参数；
+    空分区展示「（暂无输入参数 / 输出参数）」虚线占位
+  - Yaml 面板：仅测试用例显示，按 `case_type + source_id` 读取对应用例 YAML 原文，
+    使用 `highlight.js` 做 YAML 语法高亮
+  - py 脚本：仅动态函数显示，读取函数 `body`，使用 `highlight.js` 做 Python 语法高亮，
+    两个源码面板配色均复用工作空间代码预览的 `fn-code-render` 主题
+  - 两个源码面板均带行号，行号列横向滚动时固定；文件缺失/目录不存在等异常在面板内展示中文提示，
+    不抛出堆栈
+- 节点编辑弹窗 `EditNodeDialog.vue` 已移除
+- 「添加节点」弹窗参照参考系统：顶部为「动态函数 / 测试用例」分段切换，右侧显示「数据源」路径；
+  左侧为类型树（文件夹图标 + 数量徽标），右侧为搜索框、已选计数与数据表格，底部为分页，
+  确定按钮显示已选数量 `确定 (n)`，未选择时禁用
+  - 动态函数：表格列为「函数代码 / 函数名称 / 入参/出参 / 状态」，支持按代码、名称、描述搜索，
+    支持跨类型跨页复选，确定后按勾选顺序追加节点，`input_datas` 为空，`output_datas` 取函数输出定义
+  - 测试用例：数据来自 `services/testcaseService.js`（`AI-自动化测试用例/{类型}/_index.yaml`），
+    表格列为「用例标题 / 优先级 / ID」，支持按标题、优先级、ID 搜索，支持多选（`全部` 类型会合并所有类型），
+    确定后按勾选顺序追加节点，`input_datas` 由用例步骤中的 `{{变量}}` 预填为
+    `{ name: 变量, value: '{{变量}}' }`
+- 用例节点写入 `case_flows` 的结构为
+  `{ title, type: test-case, source_id, case_type, case_path, input_datas, output_datas }`
+
+AI 自动化测试计划模块（`modules/plan`）：
+
+- 列表路由 `/workspace/automation-plan`，编辑路由 `/workspace/automation-plan/:planKey`（`planKey` 为目录名）；
+  每个计划对应工作空间 `AI-自动化测试计划/plan-{时间戳}-{名称}/meta.yaml`，切换「当前项目」后自动重新拉取；
+  接口封装在 `services/planService.js`（列表、详情、新增、编辑、复制、删除）
+- 列表页以卡片网格展示，卡片包含计划名称、目录名、说明、编排数量、执行环境、执行策略、
+  更新时间，操作按钮为「编辑计划 / 选择编排文件 / 复制 / 删除」；顶部提供「刷新 / 新增计划」
+- 「选择编排文件」进入编辑页并自动打开选择弹窗；新增弹窗只填写计划名称（必填，1-200 位）与说明
+- 编辑页不设独立页头，顶部为「基本信息」面板：头部整块可点击折叠/展开，右侧放「返回列表 / 保存」；
+  面板内为计划名称（右侧展示计划 ID，即计划目录名）与说明
+- 「执行设置」独立面板：计划优先级（高/中/低，默认中）、执行环境下拉（默认 default）、
+  执行策略串行/并行单选（默认 serial）；下方为「执行范围 / 通知配置」两个 Tab
+- 执行范围：弹窗读取 `AI-自动化测试编排/` 的编排，左侧按首个标签分组，右侧支持搜索、分页与复选；
+  确认后按选择顺序回显为「序号 / 编排名称 / 节点数 / 移除」小表，保存后 `flows` 写入编排摘要对象
+  （`sourceFlowId / sourceFlowFile / name / priority / tags`），执行环境未配置时写入 `null`
+- 通知配置：渠道复选（邮件 `email` / 企业微信 `wecom` / 飞书 `feishu`）与接收人字符串（逗号分隔），
+  渠道接入后续实现；保存时与名称、说明、编排列表、执行环境、执行策略一并写回 `meta.yaml`
+- 复制生成新 ID 且名称追加「-副本」并带过其余字段；删除需二次确认，确认后移除计划目录与 `meta.yaml`
+- 卡片字段命名映射：`dir_name → dirName`、`flow_count → flowCount`、
+  `environment_key → environmentKey`、`execution_strategy → executionStrategy`、`updated_at → updatedAt`、
+  `run_status → runStatus`、`last_run_id → lastRunId`
+- 卡片操作按钮为「编辑计划 / 立即执行 / 执行记录 / 选择编排文件 / 复制 / 删除」；
+  有执行记录时卡片头部展示「执行中 / 执行成功 / 执行失败」标签，运行中禁用「立即执行」，
+  并每 3 秒刷新一次列表直到执行结束
+- 「立即执行」弹窗（`RunPlanDialog.vue`）：先展示「将按当前配置执行 N 个编排文件，环境是 X，策略是 Y」，
+  `--project-dir`（当前项目工作空间）与 `--plan-id` 只读，`--skills-dir` 默认 `.aiqe/skills`、
+  `--system-prompt` 默认 api → huace-api-cli / web → huace-web-cli 文案，两者可修改；
+  下方预览完整命令。确认后调用执行接口，弹窗切换为运行态，每 1.2 秒按 `offset` 增量拉取日志并自动滚动，
+  显示 run-id 与 exit-code；运行中关闭弹窗不中断执行，结束后在 console 打印「将通知 …」占位
+- 编辑页「基本信息」头部同样提供「立即执行」按钮，计划没有编排或正在执行时禁用
+- 「执行记录」弹窗（`RunRecordsDialog.vue`）只读取当前计划 `AI-自动化测试记录/{计划ID}/` 的数据：
+  左侧为执行批次列表（开始时间 / 状态 / run-id），右侧展示状态、策略、环境、退出码、起止时间，
+  每个编排的名称 / 状态 / 开始时间 / 耗时，以及 `run.log` 尾部日志；存在运行中批次时每 3 秒刷新
+- 执行相关接口同样封装在 `planService.js`：
+  `runPlan`（启动执行）、`queryRun`（`offset` 为已消费日志行数，返回增量 `logs` 与 `nextOffset`）、
+  `queryPlanRuns`（当前计划的执行记录列表）
+
+AI 自动化测试报告模块（`modules/report`）：
+
+- 路由 `/workspace/automation-report`，菜单标题「AI-自动化测试报告」；数据来自当前项目工作空间的
+  `AI-自动化测试报告/<测试计划ID>/<时间戳>/allure-results/`，切换「当前项目」后自动重新拉取
+- 接口封装在 `services/reportService.js`：`queryReportPlans`（计划汇总）、
+  `queryPlanReport`（单计划汇总 + 执行明细）、`queryReportDetail`（单次执行详情）、
+  `downloadReport`（zip）、`deleteReport`；字段映射 `plan_id → planId`（同时解析出 `title`）、`run_count → runCount`、
+  `total_cases → totalCases`、`pass_rate → passRate`、`fail_rate → failRate`、
+  `report_id → reportId`、`executed_at → executedAt`、`duration_ms → durationMs`
+- 页面为左右布局：左侧为测试计划列表，主标题由目录名去掉
+  `plan[-web]-YYYYMMDD-HHMMSS-` 前缀后的可读名称，第二行为原始计划 ID（等宽省略），
+  右上角为执行次数徽标，选中态高亮；
+  右侧顶部三张卡片为「执行次数 / 通过率 / 失败率」，下方表格列为
+  「执行时间 / 报告 ID / 用例总数 / 耗时 / 成功 X 个 · 失败 X 个 / 操作」
+- 「查看」不再新开页面，改为系统内 `ReportDetailDialog` 弹窗：顶部 4 张统计卡片 +
+  通过/失败占比条，用例可展开查看步骤树；每个步骤显示通过/失败/跳过状态与耗时；
+  步骤附件默认折叠，展开后文本按 Markdown 渲染（标题/列表/代码块/行内样式），
+  JSON 用代码块、图片内联展示；底部为可折叠的「环境信息」；用例名称、数量等均来自
+  `/detail` 接口
+- 「下载」取 zip Blob 触发浏览器保存；「删除」需 `ElMessageBox.confirm` 二次确认，
+  删除的是磁盘上的时间戳目录
+
+仪表盘模块（`modules/dashboard`）：
+
+- 路由 `/workspace/dashboard`，菜单标题「仪表盘」并置于左侧菜单最上方；按当前项目聚合工作空间数据，
+  切换「当前项目」后自动重新拉取
+- 接口封装在 `services/dashboardService.js` 的 `queryDashboard`，字段映射
+  `flow_count → flowCount`、`plan_count → planCount`、`run_count → runCount`、
+  `case_count → caseCount`、`pass_rate → passRate`、`executed_at → executedAt`、
+  `file_count → fileCount`
+- 页面自上而下四块：
+  - 块 A：欢迎条（「欢迎回来，昵称」+ 平台说明），沿用全局 `.welcome` 样式
+  - 块 B：常用功能入口（工作空间、AI-自动化流程编排、AI-自动化测试计划、AI-自动化测试报告）
+  - 块 C：手工测试统计，顶部「用例总数 / P0 高优先级 / 覆盖模块数 / 用例文件数」四张卡片，
+    下方按模块柱状图与按优先级饼图；标题右侧提供刷新按钮
+  - 块 D：自动化测试统计，顶部「编排文件 / 测试计划 / 累计执行次数 / 累计用例数 / 整体通过率」
+    五张卡片，下方最近 10 次执行通过率折线图；标题右侧提供刷新按钮
+- 两个刷新按钮均调用 `loadStats` 重新拉取当前项目全量统计，刷新期间按钮禁用
+- 图表统一由 `components/DashboardChart.vue` 渲染，通过 `services/echartsLoader.js`
+  按需从 CDN（jsDelivr，失败回退 unpkg）加载 ECharts，不新增 npm 依赖；
+  加载失败时图表区域展示中文提示，页面其余内容不受影响
+- 图表配色读取 `tokens.css` 的 CSS 变量，随深浅主题切换重新计算；
+  图表容器使用 `ResizeObserver` 自适应宽度，`keep-alive` 激活时重新 `resize`
 
 ## 6. 登录态
 

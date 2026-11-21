@@ -32,7 +32,7 @@ function closeOthers() {
 /** 关闭全部可关闭页签 */
 function closeAll() {
   state.tabs = state.tabs.filter((tab) => tab.affix)
-  const target = state.tabs[0]?.path ?? '/home'
+  const target = state.tabs[0]?.path ?? '/workspace/dashboard'
   state.active = target
   router.push(target)
   menuOpen.value = false

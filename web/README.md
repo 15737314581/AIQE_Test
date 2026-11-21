@@ -84,7 +84,7 @@ web/
         │   ├── store.js
         │   ├── services/accountService.js
         │   └── views/{LoginView,RegisterView}.vue
-        ├── home/               # 仪表盘（统计卡、系统状态、常用功能）
+        ├── dashboard/          # 仪表盘（欢迎信息、常用功能、手工/自动化统计）
         ├── profile/            # 个人中心
         ├── settings/           # 系统设置（基础配置 + 关于）
         ├── demo/               # 菜单示例、多页跳转、页签缓存示例
@@ -113,7 +113,7 @@ flowchart TB
 
     subgraph 业务模块层
         M --> M1[auth 登录认证]
-        M --> M2[home 主页]
+        M --> M2[dashboard 仪表盘]
         M --> M3[demo 示例中心]
         M --> M4[system 系统管理]
     end
@@ -189,7 +189,7 @@ View  →  modules/xxx/services/*.js  →  core/storage.js  →  localStorage(ai
 ### 1. 布局
 
 - **顶栏**：折叠按钮、品牌标题、面包屑、主题切换、全屏、消息通知、用户菜单（个人中心/退出登录）。
-- **左侧菜单**：仪表盘、系统管理（用户管理）、个人中心、系统设置，支持无限层级、折叠态、移动端抽屉。
+- **左侧菜单**：仪表盘、系统管理（用户管理、系统设置）、个人中心，支持无限层级、折叠态、移动端抽屉。
 - **右侧内容区**：页签栏 + `<router-view>`，页签状态由 `stores/tabs.js` 统一管理；页签栏右侧支持刷新、关闭其他/全部页签。
 - **多页签缓存**：`<keep-alive :include="cachedNames">` 只缓存当前打开的页签；关闭页签后缓存释放。
   同一路由带不同 query 时按 `fullPath` 生成独立页签。
@@ -240,7 +240,7 @@ export default {
 
 1. 登录成功后，`modules/auth/store.js` 将 token 与用户信息写入 localStorage。
 2. `router.beforeEach` 校验：未登录访问业务路由 → 重定向 `/login?redirect=原路径`；
-   已登录访问登录/注册页 → 重定向 `/home`。
+   已登录访问登录/注册页 → 重定向 `/workspace/dashboard`。
 3. 退出登录时清空会话与页签，并回到登录页。
 
 ### 4. 数据层
@@ -274,7 +274,7 @@ export default {
 | --- | --- | --- |
 | `/login` | 登录 | 表单校验、演示账号一键填充、登录后回跳 |
 | `/register` | 注册 | 注册成功后自动登录 |
-| `/home` | 仪表盘 | 欢迎条、4 项统计、系统状态、常用功能、关于面板 |
+| `/workspace/dashboard` | 仪表盘 | 欢迎条、常用功能、手工用例统计、自动化执行统计与趋势 |
 | `/system/user` | 用户管理 | 搜索筛选、分页、新建、编辑、重置密码、启用/禁用、删除 |
 | `/profile` | 个人中心 | 查看/修改姓名与手机号，展示账号、角色、注册时间 |
 | `/settings` | 系统设置 | 平台名称、默认主题、每页条数、系统通知、清空演示数据、关于 |

@@ -31,6 +31,12 @@ html[data-mode="light"] {
   --danger-soft: rgba(217, 66, 96, 0.1);
   --warn: #c98a1f;
 
+  /* 表格行内操作按钮（浅色模式） */
+  --action-neutral-text: #3d5a76;
+  --action-neutral-bg: rgba(23, 58, 92, 0.06);
+  --action-neutral-border: rgba(23, 58, 92, 0.2);
+  --action-danger-border: rgba(217, 66, 96, 0.3);
+
   --el-color-primary: #0d8fbd;
   --el-color-primary-light-3: #4aa9cc;
   --el-color-primary-light-5: #7ec2da;
@@ -84,6 +90,33 @@ html[data-mode="light"] .sidebar {
 
 html[data-mode="light"] .tabsbar {
   background: rgba(255, 255, 255, 0.78);
+}
+
+/* 侧边菜单：浅色背景下选中项需要深色文字，避免白字白底 */
+html[data-mode="light"] .nav-item:hover {
+  background: linear-gradient(
+    90deg,
+    rgba(13, 143, 189, 0.16),
+    rgba(13, 143, 189, 0.04) 78%
+  );
+  box-shadow: inset 0 0 0 1px rgba(13, 143, 189, 0.18);
+}
+
+html[data-mode="light"] .nav-item.is-active {
+  color: var(--accent-2);
+  background: linear-gradient(
+    90deg,
+    rgba(13, 143, 189, 0.14),
+    rgba(13, 143, 189, 0.04) 58%,
+    transparent
+  );
+  box-shadow: inset 0 0 0 1px rgba(13, 143, 189, 0.22);
+}
+
+html[data-mode="light"] .nav-item:hover .nav-item__icon,
+html[data-mode="light"] .nav-item.is-active .nav-item__icon {
+  color: var(--accent);
+  filter: none;
 }
 
 html[data-mode="light"] .tab.is-active {
@@ -147,6 +180,11 @@ html[data-mode="light"] .el-popper.is-light .el-popper__arrow::before {
 
 html[data-mode="light"] .el-table th.el-table__cell {
   background: #f2f7fc;
+}
+
+/* 浅色模式下表格行悬停底色需要更明显的蓝，青色在白色上几乎不可见 */
+html[data-mode="light"] .el-table {
+  --el-table-row-hover-bg-color: rgba(13, 143, 189, 0.1);
 }
 
 html[data-mode="light"] .el-overlay {

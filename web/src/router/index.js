@@ -13,9 +13,10 @@ const router = createRouter({
     {
       path: '/',
       component: BasicLayout,
-      redirect: '/home',
+      redirect: '/workspace/dashboard',
       children: [
         ...layoutRoutes,
+        { path: '/home', redirect: '/workspace/dashboard' },
         {
           path: '/:pathMatch(.*)*',
           name: 'NotFound',
@@ -34,7 +35,7 @@ router.beforeEach((to) => {
   if (to.meta.public) {
     // 已登录用户不再进入登录/注册页
     if (auth.isLoggedIn.value && (to.name === 'Login' || to.name === 'Register')) {
-      return { path: '/home' }
+      return { path: '/workspace/dashboard' }
     }
     return true
   }

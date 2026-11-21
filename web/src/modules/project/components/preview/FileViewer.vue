@@ -329,6 +329,7 @@ function viewKey(name) {
         v-model="draft"
         :type="convertType"
         :project-id="projectId"
+        :source-path="file.relPath"
         :dirty="dirty"
         @save="handleSave"
         @fallback="handleFallback"

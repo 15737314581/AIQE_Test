@@ -15,6 +15,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   type: { type: String, required: true },
   projectId: { type: [Number, String], required: true },
+  sourcePath: { type: String, default: '' },
   dirty: { type: Boolean, default: false }
 })
 
@@ -60,8 +61,18 @@ watch(
       :dirty="dirty"
       @save="emit('save')"
     />
-    <ApiTestView v-else-if="type === 'apitest'" :doc="doc" :project-id="projectId" />
-    <UiTestView v-else-if="type === 'uitest'" :doc="doc" />
+    <ApiTestView
+      v-else-if="type === 'apitest'"
+      :doc="doc"
+      :project-id="projectId"
+      :source-path="sourcePath"
+    />
+    <UiTestView
+      v-else-if="type === 'uitest'"
+      :doc="doc"
+      :project-id="projectId"
+      :source-path="sourcePath"
+    />
     <MindMapView v-else :doc="doc" :dirty="dirty" @save="emit('save')" />
   </div>
 </template>

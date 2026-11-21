@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
       </div>
 
       <nav class="topbar__crumb" aria-label="面包屑">
-        <button type="button" class="crumb-link" @click="router.push('/home')">首页</button>
+        <button type="button" class="crumb-link" @click="router.push('/workspace/dashboard')">首页</button>
         <template v-for="item in crumbs" :key="item">
           <span class="crumb-sep">/</span>
           <span class="crumb-current">{{ item }}</span>

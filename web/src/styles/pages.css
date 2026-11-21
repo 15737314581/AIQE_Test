@@ -1047,7 +1047,68 @@
 
 .row-actions--btns .el-button {
   margin-left: 0;
-  padding: 5px 9px;
+}
+
+/* ---------- 表格行内操作按钮：胶囊皮肤 ---------- */
+
+.el-table .el-button.is-link,
+.el-table .el-button.is-text,
+.row-actions--btns .el-button {
+  height: 24px;
+  margin-left: 0;
+  padding: 0 9px;
+  border: 1px solid var(--action-neutral-border);
+  border-radius: var(--radius);
+  background: var(--action-neutral-bg);
+  color: var(--action-neutral-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.el-table .el-button.is-link + .el-button.is-link {
+  margin-left: 8px;
+}
+
+.el-table .el-button.is-link.el-button--primary {
+  border-color: var(--action-primary-border);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+}
+
+.el-table .el-button.is-link.action-copy {
+  border-color: var(--action-neutral-border);
+  background: var(--action-neutral-bg);
+  color: var(--action-neutral-text);
+}
+
+.el-table .el-button.is-link.el-button--danger,
+.row-actions--btns .el-button--danger {
+  border-color: var(--action-danger-border);
+  background: var(--action-danger-bg);
+  color: var(--action-danger-text);
+}
+
+.el-table .el-button.is-link:hover,
+.el-table .el-button.is-text:hover,
+.row-actions--btns .el-button:hover {
+  filter: brightness(1.18);
+  border-color: var(--action-neutral-border);
+  background: var(--action-neutral-bg);
+  color: var(--action-neutral-text);
+}
+
+.el-table .el-button.is-link.el-button--primary:hover {
+  border-color: var(--action-primary-border);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+}
+
+.el-table .el-button.is-link.el-button--danger:hover,
+.row-actions--btns .el-button--danger:hover {
+  border-color: var(--action-danger-border);
+  background: var(--action-danger-bg);
+  color: var(--action-danger-text);
 }
 
 .table-foot {
@@ -3019,6 +3080,17 @@
   text-overflow: ellipsis;
 }
 
+/* 列表行内的同步入口：图标按钮，避免改变整行点击行为 */
+.fm-case-list__sync {
+  flex: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.fm-case-list__sync:hover {
+  color: var(--accent);
+}
+
 .fm-case-detail {
   display: grid;
   align-content: start;
@@ -3035,6 +3107,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.fm-case-detail__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
 .fm-case-detail__title {
@@ -4459,3 +4538,181 @@ html[data-mode="light"] .fm-vditor .vditor {
   }
 }
 
+/* ---------- 自动化流程编排（编辑态）：左右模块独立滚动，整页不滚动 ---------- */
+
+@media (min-width: 961px) {
+  /* 内容区不再整体滚动，把剩余高度交给编排编辑区 */
+  .content:has(.flow-editor) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .content:has(.flow-editor) > .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .content:has(.flow-editor) .flow-basic,
+  .content:has(.flow-editor) .node-section__head {
+    flex: none;
+  }
+
+  .content:has(.flow-editor) .flow-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .content:has(.flow-editor) .node-section {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .content:has(.flow-editor) .node-workspace {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* 左侧节点列表、右侧节点详情各自滚动，滚轮不再带动整页 */
+  .content:has(.flow-editor) .node-sidebar {
+    max-height: none;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .content:has(.flow-editor) .node-detail {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .content:has(.flow-editor) .flow-editor__canvas {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+/* 窗口较矮时压缩留白，把高度让给节点列表与节点详情 */
+@media (max-height: 720px) and (min-width: 961px) {
+  .content:has(.flow-editor) {
+    padding: 16px 20px 14px;
+  }
+
+  .content:has(.flow-editor) .flow-editor {
+    padding: 12px 14px 14px;
+  }
+
+  .content:has(.flow-editor) .node-section {
+    margin-top: 12px;
+    padding: 12px 14px 14px;
+  }
+
+  .content:has(.flow-editor) .node-section__head {
+    margin-bottom: 10px;
+  }
+}
+
+/* 窗口过矮（或窄屏下工具条换行挤占高度）时，代码 / 文本预览改回自然高度：
+   页面外层滚动负责把代码框完整露出，代码框自身保留内部滚动，形成两层滑动 */
+@media (max-height: 700px), (max-height: 900px) and (max-width: 1100px) {
+  .content:has(.fm-code) {
+    display: block;
+  }
+
+  .page--ws:has(.fm-code),
+  .page--ws:has(.fm-code) > .panel {
+    display: block;
+  }
+
+  .page--ws:has(.fm-code) .fm-body {
+    grid-template-rows: auto;
+  }
+
+  .page--ws:has(.fm-code) .fm-tree {
+    max-height: 320px;
+  }
+
+  .page--ws:has(.fm-code) .fm-preview {
+    display: block;
+    overflow: visible;
+  }
+
+  .page--ws:has(.fm-code) .fm-preview > .fm-viewer {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .page--ws:has(.fm-code) .fm-viewer__body {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .page--ws:has(.fm-code) .fm-code {
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  .page--ws:has(.fm-code) .fm-editor--pane,
+  .page--ws:has(.fm-code) .fm-code--pane {
+    min-height: 260px;
+    max-height: 60vh;
+  }
+}
+
+/* 宽屏但窗口很矮时，convert 视图（接口文档 / API 用例 / UI 用例）改回自然高度：
+   外层页面滚动负责把内容框完整露出，内容框内部保留自己的分栏滚动，避免各栏被压缩到 0 */
+@media (max-height: 760px) and (min-width: 1101px) {
+  .content:has(.fm-convert-wrap) {
+    display: block;
+  }
+
+  .page--ws:has(.fm-convert-wrap),
+  .page--ws:has(.fm-convert-wrap) > .panel {
+    display: block;
+  }
+
+  .page--ws:has(.fm-convert-wrap) .fm-body {
+    grid-template-rows: auto;
+    min-height: 0;
+  }
+
+  .page--ws:has(.fm-convert-wrap) .fm-tree {
+    max-height: 320px;
+  }
+
+  .page--ws:has(.fm-convert-wrap) .fm-preview {
+    display: block;
+    overflow: visible;
+  }
+
+  .page--ws:has(.fm-convert-wrap) .fm-preview > .fm-viewer {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .page--ws:has(.fm-convert-wrap) .fm-viewer__body {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .fm-convert-wrap {
+    height: auto;
+  }
+
+  .fm-convert {
+    height: 60vh;
+    min-height: 420px;
+  }
+}

@@ -14,9 +14,9 @@ html[data-theme="purple"] {
   --line: rgba(96, 146, 214, 0.14);
   --line-strong: rgba(96, 170, 240, 0.3);
 
-  --text: #e6eef8;
-  --text-2: #93a7bd;
-  --text-3: #6b809a;
+  --text: #f3f8ff;
+  --text-2: #c8d8ea;
+  --text-3: #a2b8d0;
 
   --accent: #22d3ee;
   --accent-2: #c7f5ff;
@@ -33,13 +33,13 @@ html[data-theme="purple"] {
   --warn: #ffbf5c;
 
   /* Element Plus：蓝色主色 + 深蓝紫基底 */
-  --el-color-primary: #3f8cff;
-  --el-color-primary-light-3: #6ba6ff;
-  --el-color-primary-light-5: #9dc2ff;
-  --el-color-primary-light-7: #cfe0ff;
-  --el-color-primary-light-8: rgba(63, 140, 255, 0.18);
-  --el-color-primary-light-9: rgba(63, 140, 255, 0.09);
-  --el-color-primary-dark-2: #2f6fd6;
+  --el-color-primary: #5b9dff;
+  --el-color-primary-light-3: #82b6ff;
+  --el-color-primary-light-5: #a9cbff;
+  --el-color-primary-light-7: #d3e4ff;
+  --el-color-primary-light-8: rgba(91, 157, 255, 0.18);
+  --el-color-primary-light-9: rgba(91, 157, 255, 0.09);
+  --el-color-primary-dark-2: #3f8cff;
   --el-color-success: #45e0a0;
   --el-color-danger: #ff5f7a;
   --el-color-warning: #ffbf5c;
@@ -47,10 +47,10 @@ html[data-theme="purple"] {
   --el-bg-color: #071122;
   --el-bg-color-page: #040816;
   --el-bg-color-overlay: #0a1424;
-  --el-text-color-primary: #e6eef8;
-  --el-text-color-regular: #93a7bd;
-  --el-text-color-secondary: #6b809a;
-  --el-text-color-placeholder: #5f7590;
+  --el-text-color-primary: #f3f8ff;
+  --el-text-color-regular: #c8d8ea;
+  --el-text-color-secondary: #a2b8d0;
+  --el-text-color-placeholder: #93aac4;
   --el-border-color: rgba(96, 146, 214, 0.22);
   --el-border-color-light: rgba(96, 146, 214, 0.17);
   --el-border-color-lighter: rgba(96, 146, 214, 0.13);
@@ -155,7 +155,7 @@ html[data-theme="purple"] .nav-item {
   height: 52px;
   border-radius: 0;
   padding-left: calc(22px + (var(--lvl, 1) - 1) * 18px);
-  color: #93a7bd;
+  color: var(--text-2);
   font-size: 15.5px;
 }
 
@@ -191,7 +191,7 @@ html[data-theme="purple"] .shell.is-collapsed .nav-item {
 }
 
 html[data-theme="purple"] .sidebar__foot {
-  color: #6b809a;
+  color: var(--text-3);
   border-top-color: rgba(96, 146, 214, 0.12);
 }
 
@@ -214,7 +214,7 @@ html[data-theme="purple"] .tab {
   gap: 7px;
   border: 1px solid transparent;
   border-radius: 6px;
-  color: #8ba1b8;
+  color: var(--text-2);
   font-size: 13.5px;
 }
 
@@ -237,7 +237,7 @@ html[data-theme="purple"] .tab.is-active::after {
 }
 
 html[data-theme="purple"] .tab__icon {
-  color: #7f95ab;
+  color: var(--text-3);
 }
 
 html[data-theme="purple"] .tab.is-active .tab__icon {
@@ -282,7 +282,7 @@ html[data-theme="purple"] .welcome h1::before {
 
 html[data-theme="purple"] .welcome p {
   margin-top: 5px;
-  color: #94a9be;
+  color: var(--text-2);
   font-size: 13.5px;
 }
 
@@ -334,7 +334,7 @@ html[data-theme="purple"] .metric__meta strong {
 }
 
 html[data-theme="purple"] .metric__meta span {
-  color: #8ea3b8;
+  color: var(--text-2);
   font-size: 13px;
 }
 
@@ -381,7 +381,7 @@ html[data-theme="purple"] .sys-rows > div {
 }
 
 html[data-theme="purple"] .sys-rows dt {
-  color: #6d8299;
+  color: var(--text-3);
   font-size: 12.5px;
 }
 
@@ -437,7 +437,7 @@ html[data-theme="purple"] .quick-card strong {
 }
 
 html[data-theme="purple"] .quick-card > span:last-child {
-  color: #7f95ab;
+  color: var(--text-2);
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -543,6 +543,14 @@ html[data-theme="purple"] .el-button--primary:hover {
 
 html[data-theme="purple"] .el-button {
   border-radius: 6px;
+}
+
+/* 文字型按钮不继承主按钮渐变，底色由表格胶囊样式决定 */
+html[data-theme="purple"] .el-button.is-link,
+html[data-theme="purple"] .el-button.is-text {
+  background-image: none;
+  box-shadow: none;
+  clip-path: none;
 }
 
 /* ---------- 表格 ---------- */

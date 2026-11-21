@@ -40,7 +40,7 @@ async function submit() {
   try {
     await auth.login(form.username.trim(), form.password)
     ElMessage.success('登录成功，正在进入控制台')
-    router.replace(route.query.redirect || '/home')
+    router.replace(route.query.redirect || '/workspace/dashboard')
   } catch (err) {
     error.value = err.message || '登录失败，请稍后重试'
   } finally {

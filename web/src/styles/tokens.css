@@ -11,9 +11,9 @@
   --line-strong: rgba(122, 200, 255, 0.24);
 
   /* 文本 */
-  --text: #e9f5ff;
-  --text-2: #9ab3c9;
-  --text-3: #5f7b93;
+  --text: #f5faff;
+  --text-2: #c5d8ea;
+  --text-3: #97b1c9;
 
   /* 主强调：电弧青 */
   --accent: #4ce7ff;
@@ -31,6 +31,17 @@
   --danger: #ff5f7a;
   --danger-soft: rgba(255, 95, 122, 0.12);
   --warn: #ffbf5c;
+
+  /* 表格行内操作按钮（胶囊皮肤） */
+  --action-primary-text: var(--accent);
+  --action-primary-bg: var(--accent-soft);
+  --action-primary-border: var(--accent-line);
+  --action-neutral-text: var(--text-2);
+  --action-neutral-bg: rgba(122, 196, 255, 0.08);
+  --action-neutral-border: var(--line-strong);
+  --action-danger-text: var(--danger);
+  --action-danger-bg: var(--danger-soft);
+  --action-danger-border: rgba(255, 95, 122, 0.34);
 
   /* 尺寸 */
   --radius-lg: 6px;

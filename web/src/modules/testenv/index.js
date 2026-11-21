@@ -14,12 +14,5 @@ export default {
       }
     }
   ],
-  menus: [
-    {
-      key: 'testenv-config',
-      title: 'AI-环境配置',
-      icon: 'Tools',
-      route: '/testenv/config'
-    }
-  ]
+  menus: []
 }

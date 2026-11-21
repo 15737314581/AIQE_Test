@@ -193,3 +193,77 @@ export function groupCases(sections) {
   })
   return cases
 }
+
+/** 读取用例「用例信息」表格中的字段，例如 用例编号 / 优先级 / 平台 */
+export function caseInfoValue(caseItem, name) {
+  const section = (caseItem?.sections || []).find(
+    (item) => item.heading?.includes('用例信息') && item.kind === 'table'
+  )
+  const row = (section?.rows || []).find((item) => String(item[0] ?? '').trim() === name)
+  return row ? String(row[1] ?? '').trim() : ''
+}
+
+/** 读取用例指定标题下的列表项，例如 测试步骤 / 预期结果 */
+export function caseList(caseItem, headingKeyword) {
+  const section = (caseItem?.sections || []).find(
+    (item) => item.heading?.includes(headingKeyword) && item.kind === 'list'
+  )
+  return (section?.items || []).map((item) => String(item).trim()).filter(Boolean)
+}
+
+/** 指定标题表格中某个字段的值，例如「请求信息」的 请求URL / 请求方法 */
+function caseTableField(caseItem, heading, name) {
+  const section = (caseItem?.sections || []).find(
+    (item) => item.heading?.includes(heading) && item.kind === 'table'
+  )
+  const row = (section?.rows || []).find((item) => String(item[0] ?? '').trim() === name)
+  return row ? String(row[1] ?? '').trim() : ''
+}
+
+/** 指定标题表格 → 参数行（参数名 / 值 / 说明），跳过完全空行 */
+function caseTableParams(caseItem, heading) {
+  const section = (caseItem?.sections || []).find(
+    (item) => item.heading?.includes(heading) && item.kind === 'table'
+  )
+  return (section?.rows || [])
+    .map((row) => ({
+      name: String(row[0] ?? '').trim(),
+      value: String(row[1] ?? '').trim(),
+      desc: String(row[2] ?? '').trim()
+    }))
+    .filter((row) => row.name)
+}
+
+/** 接口用例请求结构：URL 变量统一为 {{api_project_url}}，与自动化用例约定一致 */
+export function buildApiRequest(caseItem) {
+  return {
+    url: caseTableField(caseItem, '请求信息', '请求URL').replace(
+      /\{\{\s*URL\s*\}\}/gi,
+      '{{api_project_url}}'
+    ),
+    method: caseTableField(caseItem, '请求信息', '请求方法'),
+    headers: caseTableParams(caseItem, '请求头'),
+    urlParams: caseTableParams(caseItem, 'URL参数'),
+    bodyParams: caseTableParams(caseItem, '请求体参数')
+  }
+}
+
+/** 组装同步到自动化用例的请求体，字段与后端 CaseSyncPayload 对齐 */
+export function buildCaseSyncPayload({ caseItem, type, sourcePath }) {
+  const title = caseInfoValue(caseItem, '测试标题') || caseInfoValue(caseItem, '用例名称')
+  const payload = {
+    sourcePath,
+    caseType: type,
+    caseId: caseInfoValue(caseItem, '用例编号'),
+    caseTitle: title || caseItem?.title || '',
+    casePriority: caseInfoValue(caseItem, '优先级'),
+    casePrecondition: caseInfoValue(caseItem, '前置条件'),
+    platform: caseInfoValue(caseItem, '平台'),
+    steps: caseList(caseItem, '测试步骤'),
+    expected: caseList(caseItem, '预期结果')
+  }
+  if (type === 'apitest') {
+    payload.request = buildApiRequest(caseItem)
+  }
+  return payload
+}

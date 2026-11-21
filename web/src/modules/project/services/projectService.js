@@ -48,6 +48,33 @@ export async function deleteProject(id) {
   await http.delete(`/projects/${id}`)
 }
 
+/**
+ * 手工用例同步到自动化用例：
+ * 后端按用例类型 / 平台写入 AI-自动化测试用例 目录并覆盖更新索引
+ */
+export async function syncManualCase(projectId, payload) {
+  const data = await http.post(`/projects/${projectId}/test-cases/sync`, {
+    source_path: payload.sourcePath,
+    case_type: payload.caseType,
+    case_title: payload.caseTitle,
+    case_id: payload.caseId || '',
+    case_priority: payload.casePriority || '',
+    case_precondition: payload.casePrecondition || '',
+    platform: payload.platform || '',
+    steps: payload.steps || [],
+    expected: payload.expected || [],
+    // 仅接口用例携带请求信息，UI 用例不传该字段
+    ...(payload.request ? { request: payload.request } : {})
+  })
+  return {
+    caseId: data.case_id,
+    caseType: data.case_type,
+    casePath: data.case_path,
+    targetDir: data.target_dir,
+    updated: data.updated
+  }
+}
+
 /** 后端目录节点 snake_case → camelCase */
 function toDirNode(node) {
   return {

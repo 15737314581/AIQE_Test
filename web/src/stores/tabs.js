@@ -2,9 +2,9 @@ import { computed, reactive } from 'vue'
 
 /** 固定页签：仪表盘常驻，不可关闭 */
 const HOME_TAB = {
-  path: '/home',
+  path: '/workspace/dashboard',
   title: '仪表盘',
-  name: 'Home',
+  name: 'WorkspaceDashboard',
   icon: 'Odometer',
   affix: true
 }
@@ -46,7 +46,7 @@ function closeTab(path) {
   if (state.active !== path) return null
 
   const next = state.tabs[index] ?? state.tabs[index - 1] ?? state.tabs[0]
-  state.active = next?.path ?? '/home'
+  state.active = next?.path ?? '/workspace/dashboard'
   return state.active
 }
 

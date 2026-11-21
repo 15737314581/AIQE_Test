@@ -14,12 +14,5 @@ export default {
       }
     }
   ],
-  menus: [
-    {
-      key: 'dynfunc-manage',
-      title: 'AI-动态函数',
-      icon: 'MagicStick',
-      route: '/dynfunc/manage'
-    }
-  ]
+  menus: []
 }

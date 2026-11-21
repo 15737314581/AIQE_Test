@@ -20,7 +20,7 @@ const router = useRouter()
         <p class="mono" style="font-size: 46px; color: var(--accent); line-height: 1">404</p>
         <p class="muted">请检查地址是否正确，或从左侧菜单重新选择功能。</p>
         <div class="demo-actions">
-          <el-button type="primary" @click="router.push('/home')">返回仪表盘</el-button>
+          <el-button type="primary" @click="router.push('/workspace/dashboard')">返回仪表盘</el-button>
           <el-button @click="router.back()">返回上一页</el-button>
         </div>
       </div>

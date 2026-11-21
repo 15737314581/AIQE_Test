@@ -20,7 +20,8 @@ export default {
       title: '系统管理',
       icon: 'Setting',
       children: [
-        { key: 'system-user', title: '用户管理', icon: 'UserFilled', route: '/system/user' }
+        { key: 'system-user', title: '用户管理', icon: 'UserFilled', route: '/system/user' },
+        { key: 'settings', title: '系统设置', icon: 'Tools', route: '/settings' }
       ]
     }
   ]
