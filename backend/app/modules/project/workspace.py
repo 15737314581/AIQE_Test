@@ -19,6 +19,20 @@ def ensure_dir(path: Path) -> None:
         raise AppError(500, f"工作空间目录创建失败：{exc}") from exc
 
 
+def ensure_writable(path: Path) -> None:
+    """校验目录真实可写：已有目录 mkdir 不会报错，需写入探针文件确认。"""
+    ensure_dir(path)
+    probe = path / ".aiqe_write_check"
+    try:
+        probe.write_text("", encoding="utf-8")
+        probe.unlink()
+    except OSError as exc:
+        raise AppError(
+            400,
+            f"工作空间目录不可写：{path}，请更换目录或调整读写权限",
+        ) from exc
+
+
 def init_workspace_tree(root: Path) -> None:
     """初始化项目工作空间：根目录 + 配置文件中的预置一级目录。"""
     ensure_dir(root)

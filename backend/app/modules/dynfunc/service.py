@@ -1,7 +1,8 @@
 """AI-动态函数管理业务逻辑。
 
 存储约定：每个项目在工作空间下维护独立的函数目录，
-路径为 ``{workspace}/AI-自动化测试/AI-动态函数管理/{类型}/{函数代码}.py``。
+路径为 ``{workspace}/AI-动态函数管理/{类型}/{函数代码}.py``，
+旧数据位于 ``{workspace}/AI-自动化测试/AI-动态函数管理``，读取时自动兼容。
 函数元数据以 ``# AIQE-META`` 注释保存在 .py 文件首部，代码体使用标记包裹。
 """
 
@@ -32,11 +33,15 @@ PRESET_TYPES = ("数据生成", "时间处理", "通用工具")
 
 
 def _root(project: Project) -> Path:
-    """函数根目录，不存在时初始化预置类型。"""
-    root = Path(project.workspace_path) / FUNC_GROUP_NAME / FUNC_DIR_NAME
-    first_time = not root.exists()
+    """函数根目录：优先工作空间根目录，兼容旧的 AI-自动化测试 子目录。"""
+    workspace = Path(project.workspace_path)
+    root = workspace / FUNC_DIR_NAME
+    legacy = workspace / FUNC_GROUP_NAME / FUNC_DIR_NAME
+    if not root.exists() and legacy.exists():
+        root = legacy
     ensure_dir(root)
-    if first_time:
+    # 目录可能已被工作空间初始化创建为空目录，此时补建预置类型
+    if not any(item.is_dir() for item in root.iterdir()):
         for name in PRESET_TYPES:
             ensure_dir(root / name)
     return root

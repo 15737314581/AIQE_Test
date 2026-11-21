@@ -9,15 +9,31 @@ from app.core.config import settings
 from app.core.database import SessionLocal, init_database
 from app.core.exceptions import register_exception_handlers
 from app.modules.auth.router import router as auth_router
+from app.modules.dashboard.router import router as dashboard_router
 from app.modules.dynfunc.router import router as dynfunc_router
 from app.modules.env.router import router as env_router
+from app.modules.flow.router import router as flow_router
+from app.modules.plan.router import router as plan_router
 from app.modules.project.router import router as project_router
 from app.modules.project.seed import seed_projects
+from app.modules.report.router import router as report_router
+from app.modules.testcase.router import router as testcase_router
 from app.modules.user.router import router as user_router
 from app.modules.user.seed import seed_users
 
 # 模块路由注册表：新增业务模块时只在此追加一行
-MODULE_ROUTERS = [auth_router, user_router, project_router, env_router, dynfunc_router]
+MODULE_ROUTERS = [
+    auth_router,
+    user_router,
+    project_router,
+    dashboard_router,
+    env_router,
+    dynfunc_router,
+    flow_router,
+    plan_router,
+    report_router,
+    testcase_router,
+]
 
 
 @asynccontextmanager

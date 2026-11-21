@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     workspace_root: str = ""
     # 预置目录结构配置文件，相对 backend 目录
     workspace_template_file: str = "config/workspace_template.json"
+    # 测试计划执行器命令，需在 PATH 中或填写绝对路径
+    test_runner_bin: str = "huace-test-runner"
 
     @property
     def workspace_root_path(self) -> Path:

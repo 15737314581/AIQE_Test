@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.core.config import settings
+from app.modules.dynfunc.codegen import parse_file
 
 FUNC_GROUP = "AI-自动化测试"
 FUNC_DIR = "AI-动态函数管理"
@@ -21,6 +22,7 @@ def _clean_workspace() -> None:
     for project_dir in root.iterdir():
         if not project_dir.is_dir():
             continue
+        shutil.rmtree(project_dir / FUNC_DIR, ignore_errors=True)
         shutil.rmtree(project_dir / FUNC_GROUP / FUNC_DIR, ignore_errors=True)
         shutil.rmtree(project_dir / ENV_PARENT, ignore_errors=True)
 
@@ -38,7 +40,7 @@ def default_project(client, auth_headers) -> dict:
 
 
 def func_root(project: dict) -> Path:
-    return Path(project["workspace_path"]) / FUNC_GROUP / FUNC_DIR
+    return Path(project["workspace_path"]) / FUNC_DIR
 
 
 def get_types(client, auth_headers, project_id: int) -> list[dict]:
@@ -409,6 +411,22 @@ def test_dynfunc_requires_token(client):
         ("post", "/api/v1/projects/1/functions/demo/toggle"),
     ):
         assert getattr(client, method)(url).status_code == 401
+
+
+def test_parse_legacy_dynamic_function_meta():
+    """兼容 AIQE_DYNAMIC_FUNCTION_META 旧标记与 value_type 字段。"""
+    text = (
+        '# AIQE_DYNAMIC_FUNCTION_META {"function_code": "get_login_credentials", '
+        '"function_type": "通用工具", "function_name": "获取登录凭证", "enabled": true, '
+        '"params": [], "outputs": [{"key": "phone_number", "name": "手机号", '
+        '"value_type": "string", "description": "测试手机号"}]}\n'
+        'print("ok")\n'
+    )
+    meta, body = parse_file(text, "fallback")
+    assert meta["code"] == "get_login_credentials"
+    assert meta["name"] == "获取登录凭证"
+    assert meta["outputs"][0]["type"] == "string"
+    assert "AIQE_DYNAMIC_FUNCTION_META" not in body
 
 
 def test_metadata_file_roundtrip(client, auth_headers):

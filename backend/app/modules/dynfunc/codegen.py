@@ -31,6 +31,8 @@ import textwrap
 from app.core.exceptions import AppError
 
 META_PREFIX = "# AIQE-META:"
+# 旧版/外部生成器使用的元数据标记，读取时兼容
+LEGACY_META_PREFIX = "# AIQE_DYNAMIC_FUNCTION_META"
 BODY_BEGIN = "# >>> AIQE-BODY-BEGIN"
 BODY_END = "# <<< AIQE-BODY-END"
 
@@ -136,6 +138,7 @@ def parse_file(text: str, fallback_code: str) -> tuple[dict, str]:
     }
 
     lines = text.splitlines()
+    parsed = False
     for line in lines:
         if not line.startswith(META_PREFIX):
             continue
@@ -152,7 +155,11 @@ def parse_file(text: str, fallback_code: str) -> tuple[dict, str]:
         meta["enabled"] = bool(data.get("enabled", True))
         meta["params"] = _normalize_params(data.get("params"))
         meta["outputs"] = _normalize_outputs(data.get("outputs"))
+        parsed = True
         break
+
+    if not parsed:
+        meta = _parse_legacy_meta(lines, meta, fallback_code)
 
     begin = end = None
     for index, line in enumerate(lines):
@@ -169,10 +176,50 @@ def parse_file(text: str, fallback_code: str) -> tuple[dict, str]:
         body = "\n".join(
             line
             for line in lines
-            if not line.startswith(META_PREFIX) and not line.startswith("# -*- coding")
+            if not line.startswith(META_PREFIX)
+            and not line.startswith(LEGACY_META_PREFIX)
+            and not line.startswith("# -*- coding")
         ).strip("\n")
 
     return meta, body
+
+
+def _parse_legacy_meta(lines: list[str], meta: dict, fallback_code: str) -> dict:
+    """解析旧版元数据标记，字段名映射到当前结构。"""
+    for line in lines:
+        if not line.startswith(LEGACY_META_PREFIX):
+            continue
+        raw = line[len(LEGACY_META_PREFIX) :].lstrip(": ").strip()
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            break
+        if not isinstance(data, dict):
+            break
+        meta["code"] = str(data.get("function_code") or fallback_code)
+        meta["name"] = str(data.get("function_name") or meta["code"])
+        meta["description"] = str(data.get("description") or "")
+        meta["enabled"] = bool(data.get("enabled", True))
+        meta["params"] = _normalize_params(
+            [_map_value_type(item, param=True) for item in data.get("params") or []]
+        )
+        meta["outputs"] = _normalize_outputs(
+            [_map_value_type(item) for item in data.get("outputs") or []]
+        )
+        break
+    return meta
+
+
+def _map_value_type(item, param: bool = False) -> dict:
+    """旧字段 value_type/key 映射为当前 type/code。"""
+    if not isinstance(item, dict):
+        return {}
+    mapped = dict(item)
+    if "type" not in mapped and "value_type" in mapped:
+        mapped["type"] = mapped["value_type"]
+    if param and "code" not in mapped and "key" in mapped:
+        mapped["code"] = mapped["key"]
+    return mapped
 
 
 def _default_literal(param: dict) -> str:

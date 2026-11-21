@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.core.exceptions import AppError
 from app.modules.project.models import Project
 from app.modules.project.schemas import ProjectCreate, ProjectUpdate
-from app.modules.project.workspace import ensure_dir, init_workspace_tree
+from app.modules.project.workspace import ensure_writable, init_workspace_tree
 
 
 def get_project(db: Session, project_id: int) -> Project:
@@ -62,6 +62,7 @@ def create_project(db: Session, payload: ProjectCreate) -> Project:
     workspace_dir = _resolve_workspace_path(payload.name, payload.workspace_path)
     # 新建项目即落地真实目录，并初始化预置目录树
     init_workspace_tree(workspace_dir)
+    ensure_writable(workspace_dir)
 
     project = Project(
         name=payload.name,
@@ -85,7 +86,8 @@ def update_project(db: Session, project_id: int, payload: ProjectUpdate) -> Proj
     _ensure_name_unique(db, payload.name, exclude_id=project.id)
 
     workspace_dir = _resolve_workspace_path(payload.name, payload.workspace_path)
-    ensure_dir(workspace_dir)
+    # 修改路径时立即校验可写，避免保存成功后才在新建编排时报错
+    ensure_writable(workspace_dir)
 
     project.name = payload.name
     project.description = payload.description
