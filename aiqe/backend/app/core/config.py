@@ -25,9 +25,11 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     debug: bool = True
 
-    # 数据库
+    # 数据库：DB_DIALECT 切换 mysql / postgresql，两套库共用同一份连接参数
+    db_dialect: str = "mysql"
     db_host: str = "127.0.0.1"
-    db_port: int = 3306
+    # 留空时按方言取默认端口（mysql 3306 / postgresql 5432）
+    db_port: int | None = None
     db_user: str = "root"
     db_password: str = "root"
     db_name: str = "aiqe_project"
@@ -90,19 +92,46 @@ class Settings(BaseSettings):
         return tuple(str(item).strip() for item in directories if str(item).strip())
 
     @property
+    def db_dialect_name(self) -> str:
+        """归一化后的数据库方言，仅支持 mysql / postgresql。"""
+        name = self.db_dialect.strip().lower()
+        aliases = {"mysql": "mysql", "postgresql": "postgresql", "postgres": "postgresql"}
+        if name not in aliases:
+            raise ValueError(f"DB_DIALECT 仅支持 mysql / postgresql，当前为：{self.db_dialect}")
+        return aliases[name]
+
+    @property
+    def db_port_resolved(self) -> int:
+        """实际连接端口：显式配置优先，否则按方言取默认。"""
+        if self.db_port is not None:
+            return self.db_port
+        return 5432 if self.db_dialect_name == "postgresql" else 3306
+
+    @property
     def database_url(self) -> str:
         """业务库连接串。"""
+        if self.db_dialect_name == "postgresql":
+            return (
+                f"postgresql+psycopg://{self.db_user}:{self.db_password}"
+                f"@{self.db_host}:{self.db_port_resolved}/{self.db_name}"
+            )
         return (
             f"mysql+pymysql://{self.db_user}:{self.db_password}"
-            f"@{self.db_host}:{self.db_port}/{self.db_name}?charset=utf8mb4"
+            f"@{self.db_host}:{self.db_port_resolved}/{self.db_name}?charset=utf8mb4"
         )
 
     @property
     def server_url(self) -> str:
-        """不带库名的连接串，用于自动建库。"""
+        """不连业务库的连接串，用于自动建库/删库。"""
+        if self.db_dialect_name == "postgresql":
+            # PostgreSQL 必须连到一个已存在的库，统一用内置 postgres 维护库
+            return (
+                f"postgresql+psycopg://{self.db_user}:{self.db_password}"
+                f"@{self.db_host}:{self.db_port_resolved}/postgres"
+            )
         return (
             f"mysql+pymysql://{self.db_user}:{self.db_password}"
-            f"@{self.db_host}:{self.db_port}/?charset=utf8mb4"
+            f"@{self.db_host}:{self.db_port_resolved}/?charset=utf8mb4"
         )
 
     @property

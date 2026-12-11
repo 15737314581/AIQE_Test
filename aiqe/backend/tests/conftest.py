@@ -42,10 +42,18 @@ def database():
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
 
-    server_engine = create_engine(settings.server_url)
-    with server_engine.connect() as conn:
-        conn.execute(text(f"DROP DATABASE IF EXISTS `{settings.db_name}`"))
-        conn.commit()
+    if settings.db_dialect_name == "postgresql":
+        # PostgreSQL 删库需避开残留连接，用维护库 + WITH (FORCE)（PG 13+）
+        server_engine = create_engine(settings.server_url, isolation_level="AUTOCOMMIT")
+        with server_engine.connect() as conn:
+            conn.execute(
+                text(f'DROP DATABASE IF EXISTS "{settings.db_name}" WITH (FORCE)')
+            )
+    else:
+        server_engine = create_engine(settings.server_url)
+        with server_engine.connect() as conn:
+            conn.execute(text(f"DROP DATABASE IF EXISTS `{settings.db_name}`"))
+            conn.commit()
     server_engine.dispose()
 
 

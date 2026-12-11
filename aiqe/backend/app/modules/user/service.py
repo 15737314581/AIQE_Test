@@ -31,8 +31,9 @@ def list_users(
 
     if keyword and keyword.strip():
         like = f"%{keyword.strip()}%"
+        # PostgreSQL 区分大小写，统一用 ilike 保持与 MySQL 模糊搜索一致
         stmt = stmt.where(
-            or_(User.username.like(like), User.nickname.like(like), User.phone.like(like))
+            or_(User.username.ilike(like), User.nickname.ilike(like), User.phone.ilike(like))
         )
     if role:
         stmt = stmt.where(User.role == role)

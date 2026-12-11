@@ -16,9 +16,10 @@
 | 部分 | 技术栈 | 端口 | 目录 |
 | --- | --- | --- | --- |
 | 前端 | Vue 3 + Vite 6 + Element Plus | 5175 | `aiqe/web/` |
-| 后端 | FastAPI + SQLAlchemy 2 + MySQL 5.7 | 8000 | `aiqe/backend/` |
+| 后端 | FastAPI + SQLAlchemy 2 + MySQL 5.7 / PostgreSQL 16 | 8000 | `aiqe/backend/` |
 
-数据库：`aiqe_project`（业务库）、`aiqe_project_test`（pytest 专用），账号 `root/root`，本机 3306。
+数据库：`aiqe_project`（业务库）、`aiqe_project_test`（pytest 专用）；`DB_DIALECT` 切换
+`mysql`（默认，`root/root`，本机 3306）/ `postgresql`（本机 5432，本机 superuser `postgres` 免密）。
 
 ## 2. 启动方式
 

@@ -5,7 +5,7 @@
 ## 1. 技术栈
 
 - Python 3.11 + FastAPI 0.115 + Uvicorn
-- SQLAlchemy 2.0（MySQL 5.7 / utf8mb4 / PyMySQL）
+- SQLAlchemy 2.0（MySQL 5.7 / PostgreSQL 16 双支持，`DB_DIALECT` 切换；PyMySQL / psycopg）
 - Pydantic v2（出入参与校验）、pydantic-settings（配置）
 - PyJWT（HS256）+ bcrypt（密码哈希）
 - python-multipart（工作空间文件上传的 multipart 解析）
@@ -48,7 +48,10 @@ python run.py             # 自动使用 .venv，默认 http://127.0.0.1:8000 �
 - `run.py` 额外给根 logger 挂同一文件 handler（级别 INFO），因此 `app.*` 业务日志（如对话的「当前工作区」）同样落盘
 - 配置只从 `app.core.config.settings` 读取；新增配置项必须同步 `.env.example`
 - 首次启动自动建库、建表并写入种子账号（7 条），无需手工执行 SQL
-- 数据库：`127.0.0.1:3306`，库 `aiqe_project`；测试库 `aiqe_project_test`
+- 数据库：`DB_DIALECT` 切换 `mysql`（默认）/ `postgresql`，其余连接参数共用
+  - MySQL：`127.0.0.1:3306`（`DB_PORT` 留空即 3306），库 `aiqe_project`；测试库 `aiqe_project_test`
+  - PostgreSQL：`127.0.0.1:5432`（`DB_PORT` 留空即 5432），库 `aiqe_project`，建库自动使用 `UTF8` 编码；测试库 `aiqe_project_test`
+  - 切库示例：`DB_DIALECT=postgresql DB_USER=postgres DB_PASSWORD= python run.py`
 
 ## 4. 分层职责
 
@@ -88,6 +91,9 @@ python run.py             # 自动使用 .venv，默认 http://127.0.0.1:8000 �
 - 表结构由 `Base.metadata.create_all` 维护（未引入 Alembic）；新增/修改字段时要在说明中标注
 - 唯一约束：`username`、`phone`；冲突时捕获 `IntegrityError` 并转 `AppError(409, ...)`
 - 时间字段统一 `datetime`，出参格式化为 `YYYY-MM-DD HH:MM`
+- 双库兼容：业务代码只能写 SQLAlchemy 通用表达式，禁止 MySQL/PG 专有 SQL（如 `CREATE DATABASE IF NOT EXISTS`、`date_format`）
+- 模糊搜索统一 `.ilike(...)`，保持 MySQL 与 PostgreSQL 的大小写行为一致；建库/删库的方言分支只允许出现在 `core/database.py` 与 `tests/conftest.py`
+- 库名会拼进 DDL，必须经 `check_identifier` 白名单校验后才能使用
 
 ## 8. 新增业务模块步骤
 
@@ -115,6 +121,7 @@ cd aiqe/backend
 ```
 
 - 使用独立测试库 `aiqe_project_test`（`conftest.py` 负责建库/建表/清理），不污染业务库
+- 双库都要跑通：默认跑 MySQL；切 PG 用 `DB_DIALECT=postgresql DB_USER=postgres DB_PASSWORD= .venv/bin/python -m pytest -q`
 - 至少覆盖：正常流程、参数校验（422）、未登录（401）、无权限/禁用（403）、不存在（404）、重复（409）
 - 提交代码前必须全绿；修复缺陷时先补一条能复现的用例
 
