@@ -189,7 +189,7 @@ async function handleDelete(run) {
             @click="selectPlan(plan.planId)"
           >
             <span class="plan-item__head">
-              <span class="plan-item__name" :title="plan.planId">{{ plan.title }}</span>
+              <span class="plan-item__name" :title="plan.title">{{ plan.title }}</span>
               <span class="plan-item__count">{{ plan.runCount }} 次</span>
             </span>
             <span class="plan-item__id mono" :title="plan.planId">{{ plan.planId }}</span>

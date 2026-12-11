@@ -7,6 +7,8 @@ import {
   renderWithContext
 } from '@/modules/testenv/services/envService'
 import { httpTest } from '../../../services/fileService'
+import { md5 } from '@/core/md5'
+import { parseCurl } from '@/core/curl'
 
 /**
  * 接口调试弹窗（Postman 风格）
@@ -17,18 +19,27 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   projectId: { type: [Number, String], required: true },
   /** 打开时预填的请求参数 */
-  defaults: { type: Object, default: () => ({}) }
+  defaults: { type: Object, default: () => ({}) },
+  /** 由接口文档打开时，允许把当前请求信息同步回文档 */
+  syncable: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:visible'])
+const emit = defineEmits(['update:visible', 'sync'])
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 // 环境变量占位符说明（模板里直接展示，避免与 Vue 插值语法冲突）
 const PLACEHOLDER_HINT = '{{变量Key}}'
+// 签名密钥占位提示（同样避开模板插值，使用常量绑定）
+const SIGN_SECRET_PLACEHOLDER = '签名密钥，支持 {{变量Key}} 占位符'
+// cURL 粘贴框占位示例（多行换行用常量，不在模板里写转义）
+const CURL_PLACEHOLDER = "粘贴 curl 命令，例如：\ncurl 'https://example.com/api' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"page\":1}'"
 
 const testTab = ref('params')
 const respTab = ref('body')
 const testing = ref(false)
+// 导入 cURL：粘贴框开关与内容
+const curlVisible = ref(false)
+const curlText = ref('')
 const testResult = ref(null)
 // 环境变量：用例执行时按所选环境注入上下文
 const envs = ref([])
@@ -43,7 +54,12 @@ const testForm = reactive({
   bodyType: 'json',
   params: [],
   headers: [],
-  body: ''
+  body: '',
+  // 动态签名：发送前按「MD5(密钥 + 时间戳)」写入时间戳与签名请求头
+  signEnabled: false,
+  signSecret: '',
+  signTimestampHeader: 'Timestamp',
+  signHeader: 'Sign'
 })
 
 const dialogVisible = computed({
@@ -86,6 +102,13 @@ watch(
     testForm.params = cloneRows(preset.params)
     testForm.headers = cloneRows(preset.headers)
     testForm.body = preset.body || ''
+    // 签名配置默认沿用上一次填写，便于连续调试同一接口；显式传入 sign 时以传入值为准
+    if (preset.sign) {
+      testForm.signEnabled = !!preset.sign.enabled
+      testForm.signSecret = preset.sign.secret || ''
+      testForm.signTimestampHeader = preset.sign.timestampHeader || 'Timestamp'
+      testForm.signHeader = preset.sign.header || 'Sign'
+    }
     testResult.value = null
     testTab.value = 'params'
     respTab.value = 'body'
@@ -192,6 +215,80 @@ async function copyResponse() {
   }
 }
 
+/** 解析粘贴的 cURL，回填方法、地址、请求头与请求体 */
+function applyCurl() {
+  const text = curlText.value.trim()
+  if (!text) {
+    ElMessage.warning('请先粘贴 cURL 命令')
+    return
+  }
+  let parsed
+  try {
+    parsed = parseCurl(text)
+  } catch (err) {
+    ElMessage.error(err.message || 'cURL 解析失败')
+    return
+  }
+  const base = (testForm.baseUrl || '').trim().replace(/\/+$/, '')
+  // 与 Base URL 同源时只填相对路径，换环境域名后仍可直接复用
+  testForm.url = base && parsed.url.startsWith(`${base}/`) ? parsed.url.slice(base.length) : parsed.url
+  testForm.method = parsed.method
+  testForm.body = parsed.body
+  testForm.bodyType = parsed.bodyType
+  testForm.headers = parsed.headers.length
+    ? parsed.headers.map(({ key, value }) => ({ key, value, desc: '' }))
+    : [emptyRow()]
+  // cURL 自带 Authorization 时关闭 Bearer，避免发送前被再覆盖一次
+  testForm.authType = 'none'
+  testForm.token = ''
+  testTab.value = parsed.body ? 'body' : 'headers'
+  curlVisible.value = false
+  curlText.value = ''
+  if (parsed.warnings.length) {
+    ElMessage.warning(parsed.warnings.join('；'))
+  } else {
+    ElMessage.success(`已导入 cURL：${parsed.method}，${parsed.headers.length} 个请求头`)
+  }
+}
+
+/** 把当前请求信息回写接口文档；由 apidoc 打开时才会显示入口 */
+function syncToDoc() {
+  const url = resolveUrl()
+  if (!url) {
+    ElMessage.warning('请先填写请求地址或 Base URL')
+    return
+  }
+  // 动态签名每次发送前重新生成，不把导入时的旧值写进文档
+  const dynamic = new Set()
+  if (testForm.signEnabled) {
+    dynamic.add((testForm.signTimestampHeader.trim() || 'Timestamp').toLowerCase())
+    dynamic.add((testForm.signHeader.trim() || 'Sign').toLowerCase())
+  }
+  const headers = testForm.headers
+    .map((row) => ({ key: (row.key || '').trim(), value: row.value ?? '' }))
+    .filter((row) => row.key && !dynamic.has(row.key.toLowerCase()))
+  if (testForm.authType === 'bearer' && testForm.token.trim()) {
+    const token = `Bearer ${testForm.token.trim()}`
+    const exist = headers.find((row) => row.key.toLowerCase() === 'authorization')
+    if (exist) exist.value = token
+    else headers.push({ key: 'Authorization', value: token })
+  }
+  emit('sync', {
+    method: testForm.method,
+    url,
+    headers,
+    params: testForm.params
+      .map((row) => ({
+        key: (row.key || '').trim(),
+        value: row.value ?? '',
+        desc: (row.desc || '').trim()
+      }))
+      .filter((row) => row.key),
+    body: testForm.body || '',
+    bodyType: testForm.bodyType
+  })
+}
+
 async function sendTest() {
   const rawUrl = resolveUrl()
   if (!rawUrl) {
@@ -224,12 +321,29 @@ async function sendTest() {
   if (testForm.authType === 'bearer' && testForm.token.trim()) {
     headers.Authorization = `Bearer ${renderWithContext(testForm.token.trim(), context)}`
   }
+  if (testForm.signEnabled) {
+    const secret = renderWithContext(testForm.signSecret.trim(), context)
+    if (!secret) {
+      ElMessage.warning('请先填写签名密钥')
+      return
+    }
+    const timestamp = String(Date.now())
+    const timestampName = testForm.signTimestampHeader.trim() || 'Timestamp'
+    const signName = testForm.signHeader.trim() || 'Sign'
+    // 覆盖文档里带出的静态旧值（请求头名不区分大小写）
+    Object.keys(headers).forEach((name) => {
+      const lower = name.toLowerCase()
+      if (lower === timestampName.toLowerCase() || lower === signName.toLowerCase()) {
+        delete headers[name]
+      }
+    })
+    headers[timestampName] = timestamp
+    headers[signName] = md5(secret + timestamp)
+  }
   const body = renderWithContext(testForm.body || '', context)
-  // 请求体类型决定 Content-Type，覆盖文档里带出的旧值
-  if (body.trim()) {
-    const contentTypeName =
-      Object.keys(headers).find((name) => name.toLowerCase() === 'content-type') || 'Content-Type'
-    headers[contentTypeName] = BODY_CONTENT_TYPES[testForm.bodyType] || 'application/json'
+  // 未声明 Content-Type 时按请求体类型补一个；cURL 导入的原始值保持不动
+  if (body.trim() && !Object.keys(headers).some((name) => name.toLowerCase() === 'content-type')) {
+    headers['Content-Type'] = BODY_CONTENT_TYPES[testForm.bodyType] || 'application/json'
   }
   testing.value = true
   try {
@@ -293,7 +407,16 @@ function formatSize(size) {
         placeholder="请求地址，可填 /user/userInfo 或完整 http:// 地址"
         spellcheck="false"
       />
+      <el-button @click="curlVisible = true">导入 cURL</el-button>
       <el-button type="primary" :loading="testing" @click="sendTest">发送</el-button>
+      <el-button
+        v-if="syncable"
+        type="success"
+        title="把当前请求信息回写到当前接口文档"
+        @click="syncToDoc"
+      >
+        同步到文档
+      </el-button>
     </div>
 
     <div class="fm-debug__base">
@@ -429,7 +552,44 @@ function formatSize(size) {
               <p v-else class="fm-hint">默认不附加鉴权信息，也可在 Headers 中手动填写。</p>
             </div>
           </el-tab-pane>
-        </el-tabs>
+
+          <el-tab-pane label="签名" name="sign">
+            <div class="fm-debug__auth">
+              <el-switch v-model="testForm.signEnabled" active-text="启用动态签名" />
+              <p class="fm-hint">
+                发送前自动生成毫秒时间戳并计算
+                <span class="mono">Sign = MD5(密钥 + 时间戳)</span>
+                ，覆盖下方两个请求头中的静态旧值。
+              </p>
+              <p class="fm-hint">
+                若接口还校验 User-Agent、From、Sid 等业务头，请在 Headers 中按浏览器抓包原样填写。
+              </p>
+              <el-input
+                v-model="testForm.signSecret"
+                size="small"
+                :disabled="!testForm.signEnabled"
+                :placeholder="SIGN_SECRET_PLACEHOLDER"
+                spellcheck="false"
+              />
+              <div class="fm-debug__sign-headers">
+                <el-input
+                  v-model="testForm.signTimestampHeader"
+                  size="small"
+                  :disabled="!testForm.signEnabled"
+                  placeholder="时间戳请求头名，默认 Timestamp"
+                  spellcheck="false"
+                />
+                <el-input
+                  v-model="testForm.signHeader"
+                  size="small"
+                  :disabled="!testForm.signEnabled"
+                  placeholder="签名请求头名，默认 Sign"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+          </el-tab-pane>
+</el-tabs>
       </section>
 
       <section class="fm-debug__pane">
@@ -484,5 +644,29 @@ function formatSize(size) {
         </div>
       </section>
     </div>
+
+    <el-dialog
+      v-model="curlVisible"
+      title="导入 cURL"
+      width="680px"
+      append-to-body
+      :close-on-click-modal="false"
+      class="fm-debug-curl"
+    >
+      <el-input
+        v-model="curlText"
+        type="textarea"
+        :rows="10"
+        spellcheck="false"
+        :placeholder="CURL_PLACEHOLDER"
+      />
+      <p class="fm-hint fm-debug__curl-hint">
+        支持 -X、-H、-d、--url、-u、-b、-A、-e 等常用参数；导入后会覆盖当前的方法、地址、Headers 与 Body。
+      </p>
+      <template #footer>
+        <el-button @click="curlVisible = false">取消</el-button>
+        <el-button type="primary" @click="applyCurl">解析并导入</el-button>
+      </template>
+    </el-dialog>
   </el-dialog>
 </template>

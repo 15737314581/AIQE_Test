@@ -162,7 +162,7 @@ watch(
                 <Files v-if="data.key === ALL_GROUP" />
                 <Folder v-else />
               </el-icon>
-              <span class="group-node__name">{{ data.label }}</span>
+              <span class="group-node__name" :title="data.label">{{ data.label }}</span>
               <span class="group-node__count">{{ data.count }}</span>
             </span>
           </template>

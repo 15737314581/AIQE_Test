@@ -141,7 +141,7 @@ async function handleDelete(project) {
             <el-icon :size="20"><FolderOpened /></el-icon>
           </span>
           <div class="project-card__name">
-            <h3>{{ project.name }}</h3>
+            <h3 :title="project.name">{{ project.name }}</h3>
             <span class="mono project-card__code">
               {{ project.isDefault ? 'DEFAULT PROJECT' : `PROJECT #${project.id}` }}
             </span>

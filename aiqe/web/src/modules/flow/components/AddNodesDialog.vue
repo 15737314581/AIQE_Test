@@ -427,7 +427,7 @@ watch(
                   <Files v-if="data.key === '__all__'" />
                   <Folder v-else />
                 </el-icon>
-                <span class="type-node__name">{{ data.label }}</span>
+                <span class="type-node__name" :title="data.label">{{ data.label }}</span>
                 <span class="type-node__count">{{ data.count }}</span>
               </span>
             </template>
@@ -512,7 +512,7 @@ watch(
                   <Files v-if="data.key === '__all__'" />
                   <Folder v-else />
                 </el-icon>
-                <span class="type-node__name">{{ data.label }}</span>
+                <span class="type-node__name" :title="data.label">{{ data.label }}</span>
                 <span class="type-node__count">{{ data.count }}</span>
               </span>
             </template>

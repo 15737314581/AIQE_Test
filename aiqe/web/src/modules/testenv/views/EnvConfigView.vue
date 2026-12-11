@@ -181,7 +181,7 @@ function handleVarsChanged() {
             <el-icon :size="20"><Connection /></el-icon>
           </span>
           <div class="env-card__title">
-            <h3>{{ env.name }}</h3>
+            <h3 :title="env.name">{{ env.name }}</h3>
             <span class="mono env-card__key">{{ env.key }}</span>
           </div>
           <div class="env-card__tags">

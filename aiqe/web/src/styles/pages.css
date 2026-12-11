@@ -2844,6 +2844,18 @@
   gap: 8px;
 }
 
+/* 动态签名：时间戳头名与签名头名并排 */
+.fm-debug__sign-headers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 导入 cURL：粘贴框与参数说明之间留出间距 */
+.fm-debug__curl-hint {
+  margin-top: 8px;
+}
+
 .fm-debug__body-tools {
   display: flex;
   align-items: center;

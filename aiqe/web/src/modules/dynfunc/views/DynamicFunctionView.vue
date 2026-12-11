@@ -332,7 +332,7 @@ return result`
         >
           <button type="button" class="fn-types__item" @click="activeType = item.name">
             <el-icon class="fn-types__icon"><Folder /></el-icon>
-            <span class="fn-types__name">{{ item.name }}</span>
+            <span class="fn-types__name" :title="item.name">{{ item.name }}</span>
             <span class="fn-types__count mono">{{ item.count }}</span>
           </button>
           <span class="fn-types__actions">

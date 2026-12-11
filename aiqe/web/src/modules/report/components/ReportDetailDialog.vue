@@ -146,7 +146,7 @@ function isOpen(index) {
                 <CaretRight />
               </el-icon>
               <span class="case__name">{{ item.name }}</span>
-              <span v-if="item.suite" class="case__suite">{{ item.suite }}</span>
+              <span v-if="item.suite" class="case__suite" :title="item.suite">{{ item.suite }}</span>
               <span class="case__dur mono">{{ item.durationText }}</span>
               <span class="case__tag" :class="`is-${item.statusClass}`">{{ item.statusLabel }}</span>
             </button>

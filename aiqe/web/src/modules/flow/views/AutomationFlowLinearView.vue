@@ -543,7 +543,7 @@ async function handleDelete(row) {
                     >
                       {{ nodeTypeLabel(node) }}
                     </span>
-                    <strong class="node-item__title">{{ node.title }}</strong>
+                    <strong class="node-item__title" :title="node.title">{{ node.title }}</strong>
                   </span>
                 </span>
                 <span class="node-item__actions" @click.stop>
@@ -575,7 +575,7 @@ async function handleDelete(row) {
                   </button>
                 </span>
               </div>
-              <span class="node-item__code mono">{{ nodeSubtitle(node) }}</span>
+              <span class="node-item__code mono" :title="nodeSubtitle(node)">{{ nodeSubtitle(node) }}</span>
             </div>
           </aside>
 

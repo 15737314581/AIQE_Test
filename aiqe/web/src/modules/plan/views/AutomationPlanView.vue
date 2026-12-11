@@ -201,7 +201,7 @@ function runStatusMeta(status) {
             <el-icon :size="18"><Calendar /></el-icon>
           </span>
           <div class="plan-card__title">
-            <h3>{{ plan.name }}</h3>
+            <h3 :title="plan.name">{{ plan.name }}</h3>
             <span class="mono plan-card__dir" :title="plan.dirName">{{ plan.dirName }}</span>
           </div>
           <el-tag

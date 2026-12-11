@@ -200,7 +200,7 @@ function openRun() {
             @click="active = entry.index"
           >
             <span class="fm-case-list__no">{{ String(entry.index + 1).padStart(2, '0') }}</span>
-            <span class="fm-case-list__title">{{ entry.item.title }}</span>
+            <span class="fm-case-list__title" :title="entry.item.title">{{ entry.item.title }}</span>
             <el-icon
               class="fm-case-list__sync"
               title="同步到自动化用例"

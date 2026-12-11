@@ -575,6 +575,7 @@ onMounted(async () => {
                 <span
                   class="fm-node"
                   :class="{ 'fm-node--preset': data.type === 'directory' && isPresetPath(data.relPath) }"
+                  :title="data.name"
                 >
                   <el-icon class="fm-node__icon" :class="`fm-node__icon--${data.type}`">
                     <Folder v-if="data.type === 'directory'" />

@@ -176,7 +176,7 @@ watch(
     <div class="fm-image__bar">
       <span class="fm-image__info">
         <el-icon><Picture /></el-icon>
-        <span class="fm-image__name">{{ name }}</span>
+        <span class="fm-image__name" :title="name">{{ name }}</span>
         <span v-if="size" class="fm-image__size">· {{ formatSize(size) }}</span>
       </span>
 

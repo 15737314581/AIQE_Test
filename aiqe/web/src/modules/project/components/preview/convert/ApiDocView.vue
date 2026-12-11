@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import SectionEditor from './SectionEditor.vue'
 import HttpTestDialog from './HttpTestDialog.vue'
 
@@ -130,6 +131,143 @@ function openTest() {
   }
   testVisible.value = true
 }
+
+/* ---------------- 同步到文档 ---------------- */
+
+/** 标题匹配：忽略空格与大小写，兼容「完整URL示例」与「完整 URL 示例」两种写法 */
+function headingMatch(section, keyword) {
+  const target = String(section?.heading || '').replace(/\s+/g, '').toLowerCase()
+  return target.includes(keyword.replace(/\s+/g, '').toLowerCase())
+}
+
+function normKey(value) {
+  return String(value || '').replace(/\s+/g, '').toLowerCase()
+}
+
+/** 基本信息字段：兼容「字段表」与「### 字段」两种文档写法 */
+function setBasicField(keyword, value) {
+  const text = String(value ?? '').trim()
+  if (!text) return false
+  let updated = false
+  const table = sections.value.find((item) => headingMatch(item, '基本信息') && item.kind === 'table')
+  const row = (table?.rows || []).find((item) => normKey(item[0]).includes(normKey(keyword)))
+  if (row) {
+    row[1] = text
+    updated = true
+  }
+  const field = sections.value.find((item) => headingMatch(item, keyword) && item.kind === 'text')
+  if (field) {
+    field.raw = text
+    updated = true
+  }
+  return updated
+}
+
+/** 从完整 URL 取出接口路径；无域名时按原样保留 */
+function pathOf(url) {
+  const cleaned = String(url || '').trim().split(/[?#]/)[0]
+  const match = /^https?:\/\/[^/]+(\/.*)?$/i.exec(cleaned)
+  const path = match ? match[1] || '/' : cleaned
+  if (!path) return ''
+  return path.startsWith('/') ? path : `/${path}`
+}
+
+/** 取 URL 中的查询参数 */
+function queryRows(url) {
+  const text = String(url || '').split('#')[0]
+  const index = text.indexOf('?')
+  if (index === -1) return []
+  const rows = []
+  new URLSearchParams(text.slice(index + 1)).forEach((value, key) => {
+    if (key.trim()) rows.push({ key: key.trim(), value, desc: '' })
+  })
+  return rows
+}
+
+/** 合并 URL 查询参数与面板 Params，同名以面板值为准 */
+function collectUrlParams(payload) {
+  const rows = queryRows(payload.url)
+  const index = new Map(rows.map((row) => [normKey(row.key), row]))
+  ;(payload.params || []).forEach((row) => {
+    const existing = index.get(normKey(row.key))
+    if (existing) {
+      existing.value = row.value
+    } else {
+      const item = { key: row.key, value: row.value, desc: row.desc || '' }
+      index.set(normKey(row.key), item)
+      rows.push(item)
+    }
+  })
+  return rows
+}
+
+/** 表格同步：整表按当前请求覆盖，同名行沿用文档里的说明 */
+function syncTable(keyword, rows) {
+  const table = sections.value.find((item) => headingMatch(item, keyword) && item.kind === 'table')
+  if (!table || !rows.length) return false
+  const descriptions = new Map()
+  ;(table.rows || []).forEach((row) => {
+    const name = normKey(row[0])
+    const desc = String(row[2] ?? '').trim()
+    if (name && desc) descriptions.set(name, desc)
+  })
+  table.rows = rows.map((row) => [
+    row.key,
+    row.value,
+    String(row.desc || '').trim() || descriptions.get(normKey(row.key)) || ''
+  ])
+  return true
+}
+
+/** 请求示例代码块同步 */
+function syncRequestExample(payload) {
+  const body = String(payload.body || '').trim()
+  if (!body) return false
+  const target =
+    findCode('请求体') ||
+    sections.value.find((item) => headingMatch(item, '请求示例') && item.kind === 'code')
+  if (!target) return false
+  target.code = body
+  target.language = payload.bodyType === 'json' ? 'json' : ''
+  return true
+}
+
+/** 调试面板回写：覆盖文档对应章节并自动保存到磁盘 */
+async function applySync(payload) {
+  const synced = []
+  const missing = []
+  if (setBasicField('请求方法', payload.method)) synced.push('请求方法')
+  const path = pathOf(payload.url)
+  if (setBasicField('请求路径', path)) synced.push('请求路径')
+  // 仅绝对地址才更新「完整URL示例」，避免相对路径把文档里的示例地址覆盖成半截
+  if (/^https?:\/\//i.test(payload.url) && setBasicField('完整URL', payload.url)) {
+    synced.push('完整URL示例')
+  }
+  const params = collectUrlParams(payload)
+  if (params.length) {
+    if (syncTable('URL参数', params)) synced.push(`URL参数 ${params.length} 行`)
+    else missing.push('URL参数')
+  }
+  if (payload.headers.length) {
+    if (syncTable('请求头', payload.headers)) synced.push(`请求头 ${payload.headers.length} 行`)
+    else missing.push('请求头参数')
+  }
+  if (String(payload.body || '').trim()) {
+    if (syncRequestExample(payload)) synced.push('请求示例')
+    else missing.push('请求示例')
+  }
+
+  if (!synced.length) {
+    ElMessage.warning('接口文档缺少可同步的章节，请先确认文档包含基本信息 / URL参数 / 请求头 / 请求示例')
+    return
+  }
+  await nextTick()
+  emit('save')
+  ElMessage.success(`已同步到接口文档：${synced.join('、')}`)
+  if (missing.length) {
+    ElMessage.warning(`未找到章节：${missing.join('、')}，已跳过对应内容`)
+  }
+}
 </script>
 
 <template>
@@ -244,6 +382,8 @@ function openTest() {
       v-model:visible="testVisible"
       :project-id="projectId"
       :defaults="testDefaults"
+      syncable
+      @sync="applySync"
     />
   </div>
 </template>
