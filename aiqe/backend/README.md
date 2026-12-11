@@ -24,12 +24,12 @@
 环境要求：Python 3.11、MySQL 5.7（`127.0.0.1:3306`，账号 `root/root`）。
 
 ```bash
-cd backend
+cd aiqe/backend
 python run.py            # 自动使用 .venv，内部执行 uvicorn（reload 已开启）
 ```
 
 - 首次启动自动建库、建表并写入种子账号，无需手工执行 SQL
-- 启动日志写入 `backend/log/<YYYY-MM-DD_HH-MM-SS>.txt`，每次启动新建一个文件
+- 启动日志写入 `aiqe/backend/log/<YYYY-MM-DD_HH-MM-SS>.txt`，每次启动新建一个文件
 - 可用环境变量覆盖：`APP_HOST`、`APP_PORT`、`APP_RELOAD`、`WORKSPACE_ROOT`
 - 配置只从 `app.core.config.settings` 读取，新增配置项需同步 `.env.example`
 
@@ -45,7 +45,7 @@ python run.py            # 自动使用 .venv，内部执行 uvicorn（reload �
 ## 目录结构
 
 ```text
-backend/
+aiqe/backend/
 ├── run.py                      # 本地启动入口：切换 .venv、加载配置、启动 uvicorn
 ├── requirements.txt
 ├── .env / .env.example         # 本地配置 / 模板（.env 不入库）
@@ -174,7 +174,7 @@ flowchart TB
 ## 测试
 
 ```bash
-cd backend
+cd aiqe/backend
 .venv/bin/python -m pytest -q
 ```
 
@@ -193,7 +193,7 @@ APP_RELOAD=false .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 - 必须配置 `APP_SECRET_KEY`（32 字节以上）、数据库连接与 `WORKSPACE_ROOT`
 - 前端通过反向代理将 `/api` 转发到本服务，避免跨域
-- `backend/log/`、`.env`、`.venv` 不入库
+- `aiqe/backend/log/`、`.env`、`.venv` 不入库
 
 ## 常见问题
 

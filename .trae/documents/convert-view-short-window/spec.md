@@ -29,9 +29,9 @@
 
 ## 2. 根因
 
-- convert 视图采用填充式布局：[pages.css L2909-L2925](../../../web/src/styles/pages.css) 的 `.fm-preview:has(.fm-convert-wrap)`、`.fm-viewer`、`.fm-viewer__body` 全链路 `flex:1` + `min-height:0`，窗口变矮时被逐级压缩。
-- [pages.css L2972-L2978](../../../web/src/styles/pages.css) 的 `.fm-case-layout { flex:1; min-height:0 }` 与 `.fm-api__body` 在压缩到 0 后无法提供滚动。
-- 现有兜底只覆盖两个维度：窄屏 `@media (max-width:1100px)`（[L3429-L3467](../../../web/src/styles/pages.css)）与代码预览 `.fm-code` 的高度兜底（[L4625-L4670](../../../web/src/styles/pages.css)）；宽屏 + 矮高度这一组合没有兜底。
+- convert 视图采用填充式布局：[pages.css L2909-L2925](../../../aiqe/web/src/styles/pages.css) 的 `.fm-preview:has(.fm-convert-wrap)`、`.fm-viewer`、`.fm-viewer__body` 全链路 `flex:1` + `min-height:0`，窗口变矮时被逐级压缩。
+- [pages.css L2972-L2978](../../../aiqe/web/src/styles/pages.css) 的 `.fm-case-layout { flex:1; min-height:0 }` 与 `.fm-api__body` 在压缩到 0 后无法提供滚动。
+- 现有兜底只覆盖两个维度：窄屏 `@media (max-width:1100px)`（[L3429-L3467](../../../aiqe/web/src/styles/pages.css)）与代码预览 `.fm-code` 的高度兜底（[L4625-L4670](../../../aiqe/web/src/styles/pages.css)）；宽屏 + 矮高度这一组合没有兜底。
 
 ## 3. 目标
 
@@ -44,7 +44,7 @@
 
 ### 4.1 唯一改动文件
 
-`web/src/styles/pages.css`：在文件末尾（现有 `.fm-code` 兜底块之后，约 L4670 之后）新增一个媒体查询块。
+`aiqe/web/src/styles/pages.css`：在文件末尾（现有 `.fm-code` 兜底块之后，约 L4670 之后）新增一个媒体查询块。
 
 ### 4.2 新增样式
 

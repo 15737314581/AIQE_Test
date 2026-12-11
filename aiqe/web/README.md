@@ -21,7 +21,7 @@
 环境要求：Node.js >= 18（推荐 20+）。
 
 ```bash
-cd web
+cd aiqe/web
 npm install
 npm run dev      # 启动开发服务器，默认 http://localhost:5175
 npm run build    # 生产构建，输出到 dist/
@@ -40,7 +40,7 @@ npm run preview  # 本地预览生产构建
 ## 目录结构
 
 ```text
-web/
+aiqe/web/
 ├── index.html                  # HTML 入口
 ├── vite.config.js              # Vite 配置（@ 别名、端口 5175）
 ├── package.json

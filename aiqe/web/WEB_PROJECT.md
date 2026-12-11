@@ -1,6 +1,6 @@
 # WEB_PROJECT.md · 前端开发规范
 
-> 本文件是 `web/` 目录的唯一前端规范来源。任何新增/修改的前端代码都必须遵守本规范。
+> 本文件是 `aiqe/web/` 目录的唯一前端规范来源。任何新增/修改的前端代码都必须遵守本规范。
 
 ## 1. 技术栈
 
@@ -13,7 +13,7 @@
 ## 2. 启动与构建
 
 ```bash
-cd web
+cd aiqe/web
 npm install
 npm run dev      # 开发环境，http://localhost:5175
 npm run build    # 生产构建，产物在 dist/
@@ -25,7 +25,7 @@ npm run build    # 生产构建，产物在 dist/
 ## 3. 目录职责
 
 ```
-web/
+aiqe/web/
 ├─ src/
 │  ├─ core/          # 与业务无关的基础能力：http、storage、dict、模块注册中心
 │  ├─ modules/       # 业务模块（auth / system / dashboard / profile / settings / project / testenv / demo）
@@ -369,4 +369,4 @@ AI 自动化测试报告模块（`modules/report`）：
 - [ ] `npm run build` 通过
 - [ ] 关键流程在浏览器实测：登录、列表查询、新增、编辑、删除、退出
 - [ ] 浏览器 console 无 error
-- [ ] 未破坏后端契约；契约变更时同步更新本文件与 `backend/BACKEND_PROJECT.md`
+- [ ] 未破坏后端契约；契约变更时同步更新本文件与 `aiqe/backend/BACKEND_PROJECT.md`

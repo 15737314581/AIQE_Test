@@ -68,7 +68,7 @@ def _runner_command() -> str:
         raise AppError(
             400,
             f"未找到执行器 {value}，请先安装并加入 PATH，"
-            "或在 backend/.env 配置 TEST_RUNNER_BIN",
+            "或在 aiqe/backend/.env 配置 TEST_RUNNER_BIN",
         )
     return resolved
 

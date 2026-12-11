@@ -1,6 +1,6 @@
 # BACKEND_PROJECT.md · 后端开发规范
 
-> 本文件是 `backend/` 目录的唯一后端规范来源。任何新增/修改的后端代码都必须遵守本规范。
+> 本文件是 `aiqe/backend/` 目录的唯一后端规范来源。任何新增/修改的后端代码都必须遵守本规范。
 
 ## 1. 技术栈
 
@@ -14,7 +14,7 @@
 ## 2. 目录结构
 
 ```
-backend/
+aiqe/backend/
 ├─ run.py                 # 本地启动入口（自动切 .venv，默认 127.0.0.1:8000）
 ├─ requirements.txt
 ├─ .env / .env.example    # 本地配置 / 模板（.env 不入库）
@@ -37,12 +37,12 @@ backend/
 ## 3. 启动与配置
 
 ```bash
-cd backend
+cd aiqe/backend
 python run.py             # 自动使用 .venv，默认 http://127.0.0.1:8000 ，/docs 查看接口文档
 ```
 
 - 可用环境变量覆盖：`APP_HOST`、`APP_PORT`、`APP_RELOAD`
-- 启动日志自动写入 `backend/log/<YYYY-MM-DD_HH-MM-SS>.txt`：每次启动新建一个文件，同时记录启动过程与访问日志（控制台仍会输出）
+- 启动日志自动写入 `aiqe/backend/log/<YYYY-MM-DD_HH-MM-SS>.txt`：每次启动新建一个文件，同时记录启动过程与访问日志（控制台仍会输出）
 - 配置只从 `app.core.config.settings` 读取；新增配置项必须同步 `.env.example`
 - 首次启动自动建库、建表并写入种子账号（7 条），无需手工执行 SQL
 - 数据库：`127.0.0.1:3306`，库 `aiqe_project`；测试库 `aiqe_project_test`
@@ -107,7 +107,7 @@ python run.py             # 自动使用 .venv，默认 http://127.0.0.1:8000 �
 ## 10. 测试规范
 
 ```bash
-cd backend
+cd aiqe/backend
 .venv/bin/python -m pytest -q
 ```
 
@@ -242,7 +242,7 @@ JSON 原样保留为代码块。
 新建入参 `{ name, workspace_path?, description? }`：目录为空时落库为
 `~/.huace_data/workspace/{项目名称}` 的绝对路径（可用 `WORKSPACE_ROOT` 覆盖根目录）；
 填写了则使用填写路径（相对路径按用户主目录解析），新建时自动创建物理目录，
-并按 `backend/config/workspace_template.json` 中 `directories` 列表初始化预置一级目录，
+并按 `aiqe/backend/config/workspace_template.json` 中 `directories` 列表初始化预置一级目录，
 增删预置目录只需修改该配置文件。编辑入参 `{ name, workspace_path?, description?, is_active? }`；
 删除只置软删除标记 `is_deleted`。`workspace_path` 与本地真实目录一一对应，
 后续文件操作均以该目录为根。
@@ -399,7 +399,7 @@ AI 自动化测试计划（`modules/plan`）按项目隔离，一个计划对应
   --skills-dir <skills目录> --system-prompt <系统提示词>`；
   执行器存在两种 CLI 形态（带 `test` 子命令的 pytest 集成版、直接传参的 agent 调度版），
   后端通过 `test --help` 的 usage 行自动判断，无需额外配置；
-  执行器由 `settings.test_runner_bin` 指定（默认 `huace-test-runner`，可用 `backend/.env` 的
+  执行器由 `settings.test_runner_bin` 指定（默认 `huace-test-runner`，可用 `aiqe/backend/.env` 的
   `TEST_RUNNER_BIN` 覆盖），支持 PATH 中的命令或绝对路径，找不到返回 400
 - `skills_dir` 默认 `.aiqe/skills`，相对路径按项目工作空间解析；`system_prompt` 默认提示词为
   「task 类型 api 结合 huace-api-cli，web 结合 huace-web-cli」，最长 8000 位

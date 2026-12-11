@@ -1,10 +1,10 @@
 # 任务清单：工作空间 convert 视图矮窗口塌陷修复
 
-> 依赖规格：`spec.md`（同目录）。改动文件仅 `web/src/styles/pages.css`。
+> 依赖规格：`spec.md`（同目录）。改动文件仅 `aiqe/web/src/styles/pages.css`。
 
 ## T1 新增矮窗口兜底样式
 
-- [x] 在 `web/src/styles/pages.css` 末尾（现有 `@media (max-height: 700px), (max-height: 900px) and (max-width: 1100px)` 块之后）追加：
+- [x] 在 `aiqe/web/src/styles/pages.css` 末尾（现有 `@media (max-height: 700px), (max-height: 900px) and (max-width: 1100px)` 块之后）追加：
   `@media (max-height: 760px) and (min-width: 1101px)` 媒体查询，内容按 `spec.md` 4.2 逐条写入。
 - [x] 选择器核对：`.content:has(.fm-convert-wrap)`、`.page--ws:has(.fm-convert-wrap)`、
   `.page--ws:has(.fm-convert-wrap) > .panel`、`.page--ws:has(.fm-convert-wrap) .fm-body`、

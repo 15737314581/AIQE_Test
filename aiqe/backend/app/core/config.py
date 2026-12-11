@@ -1,4 +1,4 @@
-"""应用配置：统一从 backend/.env 读取，环境变量优先级高于 .env（测试用）。"""
+"""应用配置：统一从 aiqe/backend/.env 读取，环境变量优先级高于 .env（测试用）。"""
 
 import json
 import logging

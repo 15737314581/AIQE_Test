@@ -2,7 +2,7 @@
  * 生成与后端 codegen.build_file 一致的完整函数文件文本。
  *
  * 仅用于编辑器右侧「完整文件预览」，不参与保存与执行；
- * 后端仍是唯一的落盘来源，改动生成规则时需同步 backend/app/modules/dynfunc/codegen.py。
+ * 后端仍是唯一的落盘来源，改动生成规则时需同步 aiqe/backend/app/modules/dynfunc/codegen.py。
  */
 
 const META_PREFIX = '# AIQE-META:'
