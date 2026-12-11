@@ -71,7 +71,8 @@ aiqe/backend/
 │       │   ├── operations.py   #     新建/保存/重命名/移动/删除/上传/下载
 │       │   └── httptest.py     #     接口在线调试
 │       ├── env/                #   测试环境与环境变量（YAML 落盘）
-│       └── dynfunc/            #   动态函数管理（代码文件落盘 + 安全校验 + 在线执行）
+│       ├── dynfunc/            #   动态函数管理（代码文件落盘 + 安全校验 + 在线执行）
+│       └── chat/               #   Agent 对话：AgentScope 最简一问一答
 └── tests/                      # pytest 接口测试（conftest 负责测试库建表与清理）
 ```
 
@@ -170,6 +171,7 @@ flowchart TB
 | 文件 | `/api/v1/projects/{id}/files` | 文件树、预览、新建、保存、重命名、移动、删除、上传、下载、原始字节 |
 | 环境 | `/api/v1/projects/{id}/envs` | 环境 CRUD、变量增删改、批量新增、重载、上下文 |
 | 动态函数 | `/api/v1/projects/{id}/functions` | 函数类型与函数 CRUD、启停、在线执行 |
+| 智能对话 | `/api/chat`（等价 `/api/v1/chat`） | 接入 AgentScope，支持 session 多轮与 workspace 工作区上下文；`/api/chat/stream` 为 SSE 流式 |
 
 ## 测试
 

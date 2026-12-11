@@ -9,6 +9,10 @@ os.environ["DB_NAME"] = "aiqe_project_test"
 os.environ["WORKSPACE_ROOT"] = os.path.join(
     tempfile.mkdtemp(prefix="aiqe-workspace-"), "workspace"
 )
+# 会话状态也落到临时目录，避免污染本地 data 目录
+os.environ["CHAT_SESSION_DIR"] = os.path.join(
+    tempfile.mkdtemp(prefix="aiqe-chat-"), "sessions"
+)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -17,6 +21,9 @@ from sqlalchemy import create_engine, delete, text  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.database import Base, SessionLocal, engine, init_database  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.agent.models import AgentConfig  # noqa: E402
+from app.modules.agent_session.models import AgentSession  # noqa: E402
+from app.modules.model.models import AiModel  # noqa: E402
 from app.modules.project.models import Project  # noqa: E402
 from app.modules.project.seed import seed_projects  # noqa: E402
 from app.modules.user.models import User  # noqa: E402
@@ -44,8 +51,11 @@ def database():
 
 @pytest.fixture(autouse=True)
 def reset_data(database):
-    """每个用例前重置用户表与项目表，保证用例互不影响。"""
+    """每个用例前重置用户、项目、智能体与模型表，保证用例互不影响。"""
     with SessionLocal() as db:
+        db.execute(delete(AgentSession))
+        db.execute(delete(AgentConfig))
+        db.execute(delete(AiModel))
         db.execute(delete(Project))
         db.execute(delete(User))
         db.commit()

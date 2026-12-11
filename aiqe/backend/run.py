@@ -46,6 +46,9 @@ def _build_log_config(log_file: Path) -> dict:
     # uvicorn.error 会向父 logger uvicorn 传播，只需给这两个 logger 加文件输出
     for logger_name in ("uvicorn", "uvicorn.access"):
         config["loggers"][logger_name]["handlers"].append("file")
+
+    # 应用自身 logger（app.*）通过根 logger 传播，同样写入同一文件
+    config["root"] = {"handlers": ["file"], "level": "INFO"}
     return config
 
 

@@ -48,6 +48,18 @@ class Settings(BaseSettings):
     # 测试计划执行器命令，需在 PATH 中或填写绝对路径
     test_runner_bin: str = "huace-test-runner"
 
+    # Agent 对话模型：第一步只内置 DashScope 默认模型，模型配置页后续再做
+    ai_chat_model: str = "qwen-plus"
+    dashscope_api_key: str = ""
+    # 对话会话状态目录，相对路径以 backend 目录为基准
+    chat_session_dir: str = "data/chat_sessions"
+
+    @property
+    def chat_session_path(self) -> Path:
+        """会话状态落盘目录（绝对路径）。"""
+        path = Path(self.chat_session_dir).expanduser()
+        return path if path.is_absolute() else BASE_DIR / path
+
     @property
     def workspace_root_path(self) -> Path:
         """默认工作空间根目录，用于生成缺省项目目录。"""

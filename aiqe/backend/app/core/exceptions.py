@@ -22,6 +22,14 @@ FIELD_LABELS = {
     "is_active": "启用状态",
     "project_id": "项目 ID",
     "path": "路径",
+    "message": "对话内容",
+    "session_id": "会话标识",
+    "name": "名称",
+    "provider": "接口类型",
+    "model_code": "模型代码",
+    "base_url": "URL",
+    "api_key": "Key",
+    "model_id": "模型",
 }
 
 

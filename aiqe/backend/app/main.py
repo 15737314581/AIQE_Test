@@ -9,14 +9,22 @@ from app.core.config import settings
 from app.core.database import SessionLocal, init_database
 from app.core.exceptions import register_exception_handlers
 from app.modules.auth.router import router as auth_router
+from app.modules.agent.router import router as agent_router
+from app.modules.agent_session.router import router as agent_session_router
+from app.modules.chat.router import router as chat_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.dynfunc.router import router as dynfunc_router
 from app.modules.env.router import router as env_router
 from app.modules.flow.router import router as flow_router
+from app.modules.knowledge.router import router as knowledge_router
+from app.modules.model.router import router as model_router
 from app.modules.plan.router import router as plan_router
 from app.modules.project.router import router as project_router
+from app.modules.prompt.router import router as prompt_router
 from app.modules.project.seed import seed_projects
+from app.modules.mcp.router import router as mcp_router
 from app.modules.report.router import router as report_router
+from app.modules.skill.router import router as skill_router
 from app.modules.testcase.router import router as testcase_router
 from app.modules.user.router import router as user_router
 from app.modules.user.seed import seed_users
@@ -30,9 +38,16 @@ MODULE_ROUTERS = [
     env_router,
     dynfunc_router,
     flow_router,
+    knowledge_router,
     plan_router,
     report_router,
     testcase_router,
+    model_router,
+    prompt_router,
+    skill_router,
+    mcp_router,
+    agent_router,
+    agent_session_router,
 ]
 
 
@@ -65,6 +80,11 @@ register_exception_handlers(app)
 
 for module_router in MODULE_ROUTERS:
     app.include_router(module_router, prefix=settings.api_prefix)
+
+# Agent 对话接口按约定对外暴露为 POST /api/chat；
+# 同时保留 /api/v1/chat 别名，方便前端沿用统一前缀调用
+app.include_router(chat_router, prefix="/api")
+app.include_router(chat_router, prefix=settings.api_prefix, include_in_schema=False)
 
 
 @app.get("/", tags=["系统"], summary="服务信息")
