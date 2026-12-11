@@ -7,6 +7,7 @@ import { useProjectStore } from '@/modules/project/store'
 import { useAppStore } from '@/stores/app'
 import { useTabsStore } from '@/stores/tabs'
 import { useSettingsStore } from '@/stores/settings'
+import { useChatDockStore } from '@/stores/chatDock'
 import BrandMark from '@/components/BrandMark.vue'
 
 const route = useRoute()
@@ -16,6 +17,7 @@ const app = useAppStore()
 const tabs = useTabsStore()
 const settings = useSettingsStore()
 const projectStore = useProjectStore()
+const chatDock = useChatDockStore()
 
 /** 顶栏项目切换下拉：数据与项目中心共用 store */
 const projects = computed(() => projectStore.state.projects)
@@ -49,6 +51,36 @@ const brandHead = computed(() => {
 
 /** 面包屑：首页 / 路由 meta.breadcrumb */
 const crumbs = computed(() => route.meta.breadcrumb ?? (route.meta.title ? [route.meta.title] : []))
+
+/** 顶栏「智能体中心」入口 */
+function openAgentCenter() {
+  router.push('/agent')
+}
+
+/** 顶栏「Skill 中心」入口 */
+function openSkillCenter() {
+  router.push('/skill')
+}
+
+/** 顶栏「MCP 中心」入口 */
+function openMcpCenter() {
+  router.push('/mcp')
+}
+
+/** 顶栏「模型中心」入口 */
+function openModelCenter() {
+  router.push('/model')
+}
+
+/** 顶栏「提示词中心」入口 */
+function openPromptCenter() {
+  router.push('/prompt-center')
+}
+
+/** 顶栏「知识库」入口 */
+function openKnowledge() {
+  router.push('/knowledge')
+}
 
 const menuOpen = ref(false)
 const noticeOpen = ref(false)
@@ -154,6 +186,90 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="topbar__right">
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/agent' }"
+        type="button"
+        title="智能体中心"
+        data-testid="topbar-agent-entry"
+        @click="openAgentCenter"
+      >
+        <el-icon :size="16"><Avatar /></el-icon>
+        <span>智能体中心</span>
+      </button>
+
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/skill' }"
+        type="button"
+        title="Skill 中心"
+        data-testid="topbar-skill-entry"
+        @click="openSkillCenter"
+      >
+        <el-icon :size="16"><MagicStick /></el-icon>
+        <span>Skill 中心</span>
+      </button>
+
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/mcp' }"
+        type="button"
+        title="MCP 中心"
+        data-testid="topbar-mcp-entry"
+        @click="openMcpCenter"
+      >
+        <el-icon :size="16"><Connection /></el-icon>
+        <span>MCP 中心</span>
+      </button>
+
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/model' }"
+        type="button"
+        title="模型中心"
+        data-testid="topbar-model-entry"
+        @click="openModelCenter"
+      >
+        <el-icon :size="16"><Cpu /></el-icon>
+        <span>模型中心</span>
+      </button>
+
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/prompt-center' }"
+        type="button"
+        title="提示词中心"
+        data-testid="topbar-prompt-entry"
+        @click="openPromptCenter"
+      >
+        <el-icon :size="16"><ChatLineSquare /></el-icon>
+        <span>提示词中心</span>
+      </button>
+
+      <button
+        class="topbar-entry"
+        :class="{ 'is-active': route.path === '/knowledge' }"
+        type="button"
+        title="知识库"
+        data-testid="topbar-knowledge-entry"
+        @click="openKnowledge"
+      >
+        <el-icon :size="16"><Collection /></el-icon>
+        <span>知识库</span>
+      </button>
+
+      <el-tooltip :content="chatDock.state.open ? '收起 AI 对话' : '打开 AI 对话'" placement="bottom">
+        <button
+          class="tool-btn"
+          :class="{ 'is-active': chatDock.state.open }"
+          type="button"
+          data-testid="topbar-chat-toggle"
+          @click="chatDock.toggle()"
+        >
+          <el-icon :size="18"><ChatDotRound /></el-icon>
+        </button>
+      </el-tooltip>
+
       <el-tooltip :content="isLight ? '切换到深色' : '切换到浅色'" placement="bottom">
         <button class="tool-btn" type="button" @click="toggleTheme">
           <el-icon :size="18">

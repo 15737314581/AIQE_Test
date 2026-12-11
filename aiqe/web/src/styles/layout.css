@@ -16,6 +16,15 @@
   grid-template-columns: var(--w-side-min) minmax(0, 1fr);
 }
 
+/* ---------- 右侧 AI 对话坞 ---------- */
+.shell.is-chat-open {
+  grid-template-columns: var(--w-side) minmax(0, 1fr) var(--w-chat);
+}
+
+.shell.is-collapsed.is-chat-open {
+  grid-template-columns: var(--w-side-min) minmax(0, 1fr) var(--w-chat);
+}
+
 /* ---------- 顶部栏 ---------- */
 
 .topbar {
@@ -836,6 +845,37 @@
   border-color: rgba(76, 231, 255, 0.22);
 }
 
+/* 顶栏 AI 对话入口处于展开态 */
+.tool-btn.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+/* 顶栏带文字的入口按钮（如模型中心） */
+.topbar-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease),
+    background 0.2s var(--ease);
+}
+
+.topbar-entry:hover,
+.topbar-entry.is-active {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
 .tool-dot {
   position: absolute;
   top: 8px;
@@ -955,11 +995,32 @@
   .sys-clock {
     display: none;
   }
+
+  /* 窄屏下对话坞改为右侧浮层，避免挤压主内容 */
+  .shell.is-chat-open,
+  .shell.is-collapsed.is-chat-open {
+    grid-template-columns: var(--w-side) minmax(0, 1fr);
+  }
+
+  .chat-dock {
+    position: fixed;
+    top: var(--h-top);
+    right: 0;
+    bottom: 0;
+    z-index: 46;
+    width: min(var(--w-chat), 92vw);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+  }
 }
 
 @media (max-width: 900px) {
   .shell,
   .shell.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell.is-chat-open,
+  .shell.is-collapsed.is-chat-open {
     grid-template-columns: minmax(0, 1fr);
   }
 

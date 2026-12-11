@@ -94,6 +94,7 @@ http.get(path, params)   // params 自动过滤 undefined/'' 并拼查询串
 http.post(path, body)
 http.put(path, body)
 http.delete(path)        // 均返回后端 data 字段
+http.postStream(path, body) // 返回原始 Response，供 SSE 流式读取（已带鉴权与错误处理）
 ```
 
 ```js
@@ -197,6 +198,36 @@ AI-动态函数模块（`modules/dynfunc`，路由 `/dynfunc/manage`，菜单名
 - 保存时一次性提交函数代码、类型、名称、说明、启用状态、参数、输出与代码体；
   前端先校验参数代码格式与重复、输出标识重复、代码体非空，语法与安全校验由后端完成
 - 「AI生成」按需求描述、函数名称、函数代码、函数类型生成带 TODO 的代码草稿并直接打开编辑弹窗
+
+知识库模块（`modules/knowledge`，路由 `/knowledge`）：
+
+- 不注册左侧菜单；入口为顶栏右侧带文字的「知识库」按钮
+  （`data-testid="topbar-knowledge-entry"`，排在「提示词中心」之后，
+  当前路由为 `/knowledge` 时高亮）
+
+- 文档存放在当前项目工作空间的 `AI-知识库/` 目录，切换「当前项目」后自动重新拉取；
+  接口封装在 `services/knowledgeService.js`（目录列表、文件夹树、新建文件夹、上传、
+  搜索、内容预览、下载、删除）
+- 页面为左右布局：左侧文件夹树（`el-tree`，含 AI-知识库 根节点，点击节点切换当前文件夹，
+  顶部 + 按钮新建文件夹），右侧为当前文件夹内容表格
+- 右侧顶部为可点击面包屑（AI-知识库 / 子目录…）与当前项数；表格列为
+  「名称 / 类型 / 大小 / 更新时间 / 操作」，文件夹排在文件前：
+  点击文件夹名称或操作列「进入」下钻；文件名称可点击或点「查看」打开预览弹窗
+- 页头工具条提供「搜索 / 刷新 / 新建文件夹 / 上传文档」；搜索框
+  （`data-testid="kb-search-input"`）输入后 300ms 防抖调 `GET /knowledge/search`，
+  搜索态下右侧改为结果列表（额外展示「所在位置」列，面包屑替换为搜索摘要），
+  清空关键字或进入任意文件夹即退出搜索态
+- 上传使用隐藏的 file input（`data-testid="kb-file-input"`，支持多选），
+  上传到当前文件夹，完成后刷新树与列表
+- 预览弹窗：文本文件直接以等宽字体展示正文（`data-testid="kb-preview-text"`），
+  二进制或超过 512KB 时提示下载；弹窗底部「下载打开」通过
+  `GET /knowledge/download` 取 blob 触发浏览器保存
+- 删除：文件操作列「删除」经 `ElMessageBox` 二次确认后调 `DELETE /knowledge`，
+  成功后刷新文件夹树、当前列表与搜索结果（搜索态下）
+- 新建文件夹使用 `ElMessageBox.prompt`，校验非空、≤100 位、不含路径分隔符；
+  创建在当前文件夹下，成功后同时刷新文件夹树与右侧列表
+- 当前文件夹在磁盘上被删除时，列表接口返回 404，页面提示后自动回到知识库根目录
+- 未选择项目时只展示空态提示，不发起请求
 
 AI-自动化流程编排模块（`modules/flow`，路由 `/workspace/automation-flow-linear`）：
 
@@ -322,6 +353,222 @@ AI 自动化测试报告模块（`modules/report`）：
   加载失败时图表区域展示中文提示，页面其余内容不受影响
 - 图表配色读取 `tokens.css` 的 CSS 变量，随深浅主题切换重新计算；
   图表容器使用 `ResizeObserver` 自适应宽度，`keep-alive` 激活时重新 `resize`
+
+AI 对话模块（`modules/chat`）：
+
+- 入口在顶栏右侧的 AI 图标按钮（`data-testid="topbar-chat-toggle"`，展开时
+  `is-active` 高亮），点击展开/折叠对话坞；左侧菜单不再保留「AI 对话」项，
+  路由 `/workspace/chat` 仍保留为整页视图
+- 右侧对话坞：「AI 对话」坞默认展开（`stores/chatDock.js`，展开状态落盘），
+  由 `layouts/BasicLayout.vue` 全局挂载；展开时主布局为三列
+  （`--w-side | 内容 | --w-chat`），折叠后右下角出现圆形 `AI` 按钮可重新打开；
+  宽度 ≤1080px 时坞改为右侧浮层，≤900px 时只保留单列内容
+- 页面与坞共用 `components/ChatPanel.vue`（消息区 + 输入区 + 流式逻辑），
+  `views/ChatView.vue`（路由 `/workspace/chat`）只负责页头与容器；坞头部提供
+  「新会话」与折叠按钮
+- 会话：会话由后端 `agent_sessions` 表承载。页面进入时按项目恢复最近使用的会话
+  （localStorage `chat:activeSession:<projectId>` 存会话主键），用户点击「新建会话」
+  或首次发消息时调 `POST /agent-sessions` 创建记录，后端返回 `acp_session_id` 与 `cwd`；
+  未选项目时退回本地随机会话标识，保持原有纯对话行为
+- 面板布局（对齐参考系统）：自上而下依次为智能体下拉（整行）、模型/Skill/MCP 概要行
+  （「模型：xxx」+ Skill、MCP 计数徽标）、可折叠「路径信息」（工作目录 = 当前项目
+  `workspacePath`，对话归档 = 当前会话 `cwd`）、消息区（空态含插画、示例与已绑定工作空间）、
+  底部输入区（独立描边输入框 + 工具行「知识库 / 提示词 / 模型下拉」+ 右侧「发送」或
+  「停止 + 追加」按钮组）；输入框使用 `--bg-deep` 底色与 `--line-strong` 边框，聚焦时主色
+  描边高亮，与面板背景明确区分；
+  占位文案为「输入你的问题…  输入 "/" 可加载技能」，回复期间改为
+  「AI 正在回复，可继续输入，回车追加到当前会话」；对话坞等窄容器（`.chat-panel` 开启
+  `container-type: inline-size`，`@container (max-width: 420px)`）下自动改为
+  两枚等宽工具按钮、整行模型下拉、整行发送（停止与追加等宽）的纵向布局，避免控件错位与裁切；
+  对话坞头部保留「历史记录（图标） / 新会话 / 折叠」三个操作
+- 「/」技能快捷选择：输入内容匹配 `^/关键字$`（不含空格）且当前智能体已绑定技能时，
+  在输入框上方浮出技能列表（标题「当前智能体技能」+ 数量，按关键字不区分大小写过滤）；
+  支持 ↑↓ 切换、Enter 确认、Esc 关闭、点击选中；选中后填入 `/技能名 `（带空格）并聚焦
+  输入框，继续补充需求后发送；弹层打开期间 Enter 只确认技能不发送消息，选中后因含空格
+  不会再次唤起；未选择智能体或智能体未绑定技能时不弹出
+- 历史记录：页头或对话坞头部「历史记录」打开抽屉，列出当前项目会话（标题、首条提问预览、
+  会话类型、所属智能体、创建时间、状态、cwd），可「恢复会话」继续对话或「停止」会话；
+  已停止的会话继续发送会被后端拒绝（409）
+  - 首条提问预览：标题下方展示会话的首个用户问题（后端 `first_message`，空白折叠、超长
+    截断），最多两行，便于识别每个会话的内容；空会话显示「暂无提问」
+  - 「恢复会话」始终响应：若当前正在回复，先中断本轮回复并清空待发送队列再切换；恢复后关闭
+    抽屉并提示结果，路径信息展示「当前会话 #id 标题（运行中/已停止）」，空消息区展示
+    「当前会话「标题」」与继续输入提示，避免恢复看起来“没反应”
+  - 恢复时回显历史消息：调 `GET /agent-sessions/{id}/messages`（仅用户/助手文本，跳过思考、
+    工具调用与系统提示），按顺序渲染为用户 / AIQE 助手气泡，时间只保留时分；加载期间空态显示
+    「正在加载历史消息…」。`historyToken` 在恢复、发送、新建、切换项目时递增，用于作废过期的
+    异步加载结果，避免历史消息覆盖新对话
+- 回复期间输入框与发送按钮不再禁用：
+  - 点击「停止」（`data-testid="chat-stop"`，仅回复期间出现）通过 `AbortController` 中断
+    `POST /chat/stream`，已生成内容保留并在消息内标注「已停止生成」，会话状态仍为
+    running，可直接继续输入追加，不调用后端停止接口；
+  - 回复期间提交内容时点击「追加」（`data-testid="chat-send"`，空闲时显示「发送」），
+    消息气泡标记「排队中」并入待发送队列，当前回复结束或被停止后按顺序在同一会话自动发送；
+  - 会话终止仍由历史记录抽屉的「停止」调用 `POST /agent-sessions/{id}/stop` 完成，已停止
+    会话继续发送会被后端拒绝（409）
+- 会话上下文：切换项目或切换智能体会解除当前会话（清空消息），下次发送时按新上下文
+  新建会话，避免 cwd 与能力串台
+- 工作区上下文：面板读取当前选中项目的 `workspacePath`，每次发送随消息带上
+  `workspace`；切换项目后再次发送即切换后端记录的工作区（后端按日志输出当前工作区）
+- 模型选择：输入区底部模型下拉列出模型中心的全部模型（默认模型带「（默认）」后缀），
+  进入时优先恢复上次选择（`chat:modelId`），否则选中默认模型；切换后立即生效，
+  每次发送带 `model_id`；未选时后端自动使用默认模型；发送期间下拉禁用
+- 智能体选择：面板顶部智能体下拉列出当前项目全部智能体（智能体中心），可清空；
+  清空后走默认对话。选中后概要行展示其绑定模型名与 Skill/MCP 计数；模型下拉自动切到
+  其绑定模型并置灰；发送时携带 `agent_id`，后端按智能体配置执行。
+  切换项目时清空智能体选择并重新拉取列表
+- 项目绑定：请求携带当前项目 `project_id`，后端据此挂载工作区工具；
+  坞头部显示「工作区：项目名」，未选项目时提示仅纯对话
+- 流式：`services/chatService.js` 的
+  `streamChat({ message, sessionId, projectId, workspace, modelId, agentId }, onDelta, { signal, onStatus })`
+  调 `POST /chat/stream`（SSE，事件 `delta` / `status` / `error` / `done`），按 `\n\n` 切块解析，
+  收到增量即追加到当前 Agent 消息，收到 `status` 时更新气泡内的阶段提示；
+  无 data 的 `: ping` 注释帧用于保活，解析时自动忽略；异常通过 `error` 事件转成页面提示
+- 会话接口封装在 `services/sessionService.js`：
+  `listSessions / createSession / getSession / getSessionMessages / stopSession`，字段由后端下划线映射为驼峰；
+  列表项含 `firstMessage`（首条用户提问预览）；`getSessionMessages(sessionId, { limit = 200 })`
+  返回 `{ total, items: [{ role, content, createdAt }] }`
+- 回复期间输入框保持可编辑，发送按钮显示「追加」：消息气泡内展示动效 + 当前阶段提示
+  （`msg.status`，来自 `status` 事件，如「正在思考…」「正在执行工具 Bash」），
+  等待超过 3 秒追加「已等待 N 秒」，避免长任务（如录制）看起来卡死；
+  回复为空或出错时在消息内提示；
+  新内容贴近底部（80px 内）才自动滚动，避免打断用户翻阅历史
+- 内容渲染在 `utils/markdown.js`：先 HTML 转义，再处理围栏代码块（highlight.js 高亮，
+  `highlight.js/lib/common` 按需引入）、行内代码、粗体与换行；流式未闭合的代码块按代码渲染
+- 提示词快捷选择：输入区底部「提示词」按钮（`data-testid="chat-prompt-btn"`）打开弹层，
+  每次展开实时调 `GET /prompts` 列出提示词中心全部条目（名称 + 两行内容摘要，空态提示去
+  提示词中心维护）；选中后把内容填入输入框（已有草稿时以空行追加），关闭弹层并聚焦输入框，
+  用户可继续补充后一起发送；发送期间按钮禁用
+- 知识库选择：输入区底部「知识库」按钮（`data-testid="chat-knowledge-btn"`）打开弹层，
+  每次展开调 `GET /knowledge/tree` 展示当前项目 `AI-知识库` 的纯文件夹树（`el-tree`，
+  `show-checkbox` + `check-strictly` 支持多选文件夹，节点 key 用路径、根节点用 `__root__`）；
+  勾选后页面以只读标签展示「已选清单」（工作空间相对路径，如 `AI-知识库/需求文档`），
+  弹层内可「清空」；切换项目时清空选择
+- 发送注入：有选中知识库时，把「任务执行需要参考以下知识库内容：… 请优先读取并依据上述
+  知识库中的相关内容完成任务；引用结论时注明来源文件。」前置拼接到用户输入后一并发送
+  （对话气泡展示实际发送内容）；未选择时保持原有行为，不发任何额外指令；
+  不做向量化/索引/分块，由 Agent 自行读取所选文件夹内文件
+
+模型中心模块（`modules/model`）：
+
+- 路由固定 `/model`（顶层业务页，挂在 `BasicLayout` 下，受登录守卫保护），
+  不注册左侧菜单；入口为顶栏右侧带文字的「模型中心」按钮
+  （`data-testid="topbar-model-entry"`，当前路由为 `/model` 时高亮）
+- 页面为表格：名称、接口类型、模型代码、URL、Key（脱敏）、是否默认、更新时间、操作；
+  工具条提供「刷新」「新增模型」
+- 操作列：编辑（Key 展示脱敏值，输入框留空表示不修改）、删除（`ElMessageBox` 二次确认）、
+  设为默认（已是默认时禁用）
+- 新增/编辑共用弹窗，单列左标签布局（`label-width="96px"`），字段顺序：名称、接口类型、
+  模型代码、URL、Key；仅名称/接口类型/模型代码为必填（带红星），URL 与 Key 选填，
+  Key 下方提示「密钥仅保存在后端，页面上只做脱敏展示」
+- 接口类型下拉（与参考系统一致）：OpenAI / Anthropic / DeepSeek / DashScope（阿里灵积）/
+  Moonshot（Kimi）/ Volcengine（火山方舟）/ Gemini（Google）/ xAI（Grok）/ MiniMax /
+  Ollama（本地）
+- 名称与模型代码带 100 字计数，前端规则与后端校验保持一致
+- 接口封装在 `services/modelService.js`：`listModels / createModel / updateModel /
+  deleteModel / setDefaultModel`，负责 `snake_case → camelCase` 映射，
+  页面不接触明文 Key（后端只返回 `key_masked`）
+
+提示词中心模块（`modules/prompt`）：
+
+- 路由固定 `/prompt-center`（顶层业务页，挂在 `BasicLayout` 下，受登录守卫保护），
+  不注册左侧菜单；入口为顶栏右侧带文字的「提示词中心」按钮
+  （`data-testid="topbar-prompt-entry"`，当前路由为 `/prompt-center` 时高亮）
+- 页面为表格：名称、内容摘要（单行截断，悬浮 tooltip 展示全文）、更新时间、操作；
+  工具条提供「刷新」「新增提示词」，页头徽标展示提示词总数
+- 操作列：编辑、删除（`ElMessageBox` 二次确认，确认文案带提示词名称）
+- 新增/编辑共用弹窗，单列左标签布局（`label-width="96px"`），字段：提示词名称
+  （必填，≤100 字）、提示词内容（多行 textarea，必填，≤20000 字）
+- 接口封装在 `services/promptService.js`：`listPrompts / createPrompt / updatePrompt /
+  deletePrompt`，负责 `snake_case → camelCase` 映射
+
+
+Skill 中心模块（`modules/skill`）：
+
+- 路由固定 `/skill`，不注册左侧菜单；入口为顶栏「Skill 中心」按钮
+  （`data-testid="topbar-skill-entry"`，当前路由为 `/skill` 时高亮）
+- 数据来自当前项目工作空间 `.aiqe/skills/`，页面监听 `projectStore.state.current.id`，
+  切换项目后自动重新拉取，未选择项目时禁用新增/上传
+- 页面顶部展示「Skill 总数」与存放位置；列表为卡片（名称、说明、更新时间、
+  查看 / 编辑 / 删除操作），删除使用 `ElMessageBox` 二次确认
+- 「查看」「编辑」均进入详情页 `/skill/:name`（编辑带 `?edit=1` 自动聚焦编辑器，
+  并在内容回填后把滚动条与光标复位到开头，避免聚焦自动跳到文末）
+- 详情页按参考系统采用分区面板：
+  - 「基本信息」可折叠，头部展示目录名与「保存 / 返回列表」，展开后为名称（只读）、
+    目录（只读）、说明（可编辑）与更新时间 / 未保存徽标
+  - 「SKILL.md 正文」带「编辑 / 预览」分段切换：编辑为左右分栏（左源码 textarea、
+    右 Markdown 渲染预览），预览为整栏渲染；底部显示字符数；
+    编辑区固定高度 `62vh`，左右两栏各自内部滚动（`overflow:auto`，禁止用
+    `max-height` 约束网格容器，否则内容会被裁剪且无法滚动）；窄屏回落为上下排列
+  - 「SKILL.md 全文（含 frontmatter）」可折叠，展示最终写入文件的完整内容
+- Markdown 预览由 `modules/skill/utils/markdown.js` 轻量解析（标题、列表、表格、
+  代码块、引用、行内格式），不引入新依赖
+- 顶部展示当前项目 Skill 总数；保存成功刷新更新时间并回到「已保存」
+- 工具条：刷新、新增 Skill、上传技能包；上传通过隐藏 `input[type=file]` 选择 `.zip`，
+  走 `http.postForm` 提交 multipart
+- 新增弹窗字段：名称（必填，作为目录名）、描述、内容（Markdown 正文）
+- 接口封装在 `services/skillService.js`，提供
+  `listSkills / createSkill / getSkill / updateSkill / deleteSkill / uploadSkillPack`，
+  负责 `snake_case → camelCase` 映射
+
+智能体中心模块（`modules/agent`）：
+
+- 路由固定 `/agent`，不注册左侧菜单；入口为顶栏「智能体中心」按钮
+  （`data-testid="topbar-agent-entry"`，当前路由为 `/agent` 时高亮）
+- 配置存于后端 `agent_configs` 表，每个智能体在项目工作空间 `.aiqe/agents/agent_时间戳`
+  下拥有独立目录；切换项目自动重新拉取，未选择项目时禁用刷新 / 新增
+- 页面以卡片网格展示：智能体名称、工作空间相对路径、启用状态、说明、绑定模型
+  （未绑定展示「未绑定」）、Skill 数据、MCP 数据、更新时间与「编辑 / 复制 / 删除」；
+  顶部工具栏提供「刷新 / 新增智能体」并展示总数
+- 新增与编辑共用弹窗：智能体名称（必填，1-100 位 + 字数统计，同一项目不可重名）、
+  系统提示词（多行选填）、说明（0-500 位）；编辑时回填详情与绑定关系
+- 弹窗按参考系统分区：「基本信息」（名称 / 系统提示词）与「资源绑定」（模型 / Skill / MCP），
+  说明放在最后
+- 绑定模型：下拉列出模型中心全部模型（`listModels`），提交 `model_id`，
+  清空表示不绑定
+- 绑定数据：`绑定 SKILL / 绑定 MCP` 两个 Tab，均为可搜索多选下拉；
+  选项只显示名称，鼠标悬停时在右侧浮层展示说明（移开即消失）；
+  已选内容同时以可删除标签展示在下方，
+  并提示「来自当前项目 .aiqe/skills|mcp 下的数据（共 n 个），已选 m 个」；
+  SKILL 值为 `dirName`，MCP 值为 `name`
+- 保存时基础字段与模型 / Skill / MCP 绑定整体提交；卡片按后端返回的模型名称、
+  `skill_count`、`mcp_count` 展示
+- 删除使用 `ElMessageBox` 二次确认，提示将同时移除数据库记录与工作空间目录
+- 复制弹窗：选择目标项目（仅当前项目以外的启用项目）与复制后名称（默认「原名-副本」，
+  可直接修改）；复制保留系统提示词、说明、绑定模型与启用状态，目标项目不存在的
+  Skill / MCP 绑定由后端自动忽略，成功后提示被忽略项；新智能体使用全新的空工作空间目录
+- 接口封装在 `services/agentService.js`，提供
+  `listAgents / getAgent / createAgent / updateAgent / copyAgent / deleteAgent`，
+  负责 `snake_case → camelCase` 映射
+
+MCP 中心模块（`modules/mcp`）：
+
+- 路由固定 `/mcp`，不注册左侧菜单；入口为顶栏「MCP 中心」按钮
+  （`data-testid="topbar-mcp-entry"`，当前路由为 `/mcp` 时高亮）
+- 数据来自当前项目工作空间 `.aiqe/mcp/*.json`，切换项目自动重新拉取；
+  未选择项目时禁用刷新/新增
+- 顶部统计「MCP 总数」与存放位置；表格列为 MCP 名称、类型（命令 / HTTP / 未知）、
+  说明、更新时间、查看 / 编辑 / 删除，删除使用 `ElMessageBox` 二次确认
+- 查看与编辑均进入详情页 `/mcp/:name`（编辑附带 `edit=1` 聚焦名称输入框）
+- 详情页顶部同样展示「当前项目 MCP 总数」统计卡片；「配置信息」卡片回显并允许修改
+  名称（改名会同步重命名配置文件）、类型、启动命令（command）与参数（args，每行一个）、
+  服务地址（url）、环境变量、说明；右上「保存」按当前表单写回 JSON，写盘后更新时间刷新，
+  名称变化时用 `router.replace` 切到新地址；下方「配置文件 JSON」支持「查看 / 编辑」切换，
+  编辑模式直接在原文文本框内修改，点「保存 JSON」经 `PUT /mcps/{name}/json` 写盘
+  （前端先校验合法 JSON、单服务），保存后重新回填表单并刷新更新时间
+- 新建弹窗参照参考系统：自定义头部为标题「新增 MCP」+ 副标题「在 .aiqe/mcp 下新建一个 MCP 配置文件」；
+  下方「录入方式」行左侧为标签、中间为「表单 / JSON」分段、右侧为当前方式的说明文案；
+  表单统一 `label-position="top"`，底部按钮为「取消 / 创建」
+  - 名称：必填，`maxlength=100` 且 `show-word-limit`（0/100），helper 说明作为配置文件名创建于
+    `.aiqe/mcp/` 下（自动补 `.json`）；JSON 模式同样显示名称字段
+  - 表单模式：类型下拉文案为「命令（command）」「HTTP（http）」；启动命令 / 服务地址（必填）
+    随类型切换标签与占位，helper 说明命令按空白拆分（第一个为 command，其余为 args）；
+    环境变量为键值对行，初始为空，仅展示虚线「+ 添加一项」按钮，helper 说明写入 `env`
+  - JSON 模式：配置 JSON 多行文本框（16 行），helper 提示「必须是合法 JSON，且包含 mcpServers
+    （只允许一个服务）」；提交前先校验名称，再按名称重命名 `mcpServers` 的 key 后提交
+- 接口封装在 `services/mcpService.js`，负责 `snake_case → camelCase` 映射；
+  `getMcp` 返回结构化字段（type / command / args / url / env / description / content），
+  `updateMcp` 提交详情页改动
 
 ## 6. 登录态
 

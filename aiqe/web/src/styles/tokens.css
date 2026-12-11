@@ -32,6 +32,13 @@
   --danger-soft: rgba(255, 95, 122, 0.12);
   --warn: #ffbf5c;
 
+  /* 悬浮说明：白底卡片，深色页面里更醒目 */
+  --tip-bg: #ffffff;
+  --tip-border: #e5e6eb;
+  --tip-text: #1f2329;
+  --tip-text-2: #4e5969;
+  --tip-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+
   /* 表格行内操作按钮（胶囊皮肤） */
   --action-primary-text: var(--accent);
   --action-primary-bg: var(--accent-soft);
@@ -51,7 +58,8 @@
   --h-tabs: 46px;
   --w-side: 252px;
   --w-side-min: 66px;
-
+  /* 右侧 AI 对话坞宽度 */
+  --w-chat: 384px;
   /* 字体：中文走系统黑体，标签与数字走等宽，形成仪表盘质感 */
   --font: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans SC",
     "Microsoft YaHei", system-ui, sans-serif;

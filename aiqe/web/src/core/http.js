@@ -105,6 +105,38 @@ async function download(path, params) {
   }
 }
 
+/**
+ * 流式 POST：返回原始 Response，由调用方读取 ReadableStream（用于 SSE）
+ *
+ * 支持传入 AbortSignal，调用方中断时保持原始 AbortError，便于上层区分「主动停止」与网络异常。
+ */
+async function postStream(path, body, { signal } = {}) {
+  const headers = { ...authHeaders(), 'Content-Type': 'application/json' }
+
+  let response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal
+    })
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error
+    throw new Error('网络异常，请确认后端服务已启动')
+  }
+
+  if (response.status === 401) {
+    handleUnauthorized()
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    throw new Error(payload?.message || `请求失败（HTTP ${response.status}）`)
+  }
+
+  return response
+}
+
 export const http = {
   get: (path, params) => request(path, { params }),
   post: (path, body) => request(path, { method: 'POST', body }),
@@ -112,5 +144,6 @@ export const http = {
   delete: (path, params) => request(path, { method: 'DELETE', params }),
   /** multipart 上传：Content-Type 交给浏览器自动补 boundary */
   postForm: (path, form, params) => request(path, { method: 'POST', form, params }),
+  postStream,
   download
 }
